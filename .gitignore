@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# environment (keep the documented template)
+.env*
+!.env.example
+
+# tests and tooling
+coverage/
+.turbo/
+*.tsbuildinfo
+
+# deployment and OS/editor metadata
+.vercel/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# local agent metadata is not application source
+.agents/
+
