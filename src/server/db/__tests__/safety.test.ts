@@ -50,6 +50,20 @@ beforeAll(async () => {
 });
 
 describe("database safety", () => {
+  it("creates mandate versions without changing old decision references", async () => {
+    const secondMandate = "00000000-0000-4000-8000-000000000005";
+    await database.query(
+      `INSERT INTO mandate_versions (id, user_id, version, config)
+       VALUES ($1, $2, 2, '{"maxPositionPct": 5}'::jsonb)`,
+      [secondMandate, ids.user],
+    );
+    const result = await database.query<{ mandate_version_id: string }>(
+      `SELECT mandate_version_id FROM decisions WHERE id = $1`,
+      [ids.decision],
+    );
+    expect(result.rows[0]?.mandate_version_id).toBe(ids.mandate);
+  });
+
   it("rejects updates to decision records", async () => {
     await expect(
       database.query(`UPDATE decisions SET model = 'changed' WHERE id = $1`, [
