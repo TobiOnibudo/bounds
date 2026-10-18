@@ -20,7 +20,7 @@ export default async function AboutPage() {
         </Link>
         <Link
           className="ml-auto text-sm font-semibold text-emerald-900"
-          href="/"
+          href={returnHref}
         >
           {session.auth ? "Back to portfolio" : "Back home"}
         </Link>
@@ -38,9 +38,9 @@ export default async function AboutPage() {
             eventually acts within boundaries you set.
           </p>
           <p className="mt-5 border-l-2 border-emerald-700 pl-4 text-sm leading-6 text-slate-700">
-            Today it reads one account, accepts a structured mandate, generates
-            one shadow-mode proposal, applies deterministic checks, simulates
-            the result, and stores an immutable record. It never trades.
+            Today it reads one account, accepts structured decision rules,
+            generates one proposal, applies deterministic checks, simulates the
+            result, and stores an immutable record.
           </p>
         </section>
 

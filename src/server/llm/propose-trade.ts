@@ -87,6 +87,13 @@ async function generate(
       response.output_parsed as WireProposal,
     );
     if (!strict.success) {
+      console.error("OpenAI proposal failed Bounds validation", {
+        issues: strict.error.issues.map((issue) => ({
+          code: issue.code,
+          message: issue.message,
+          path: issue.path,
+        })),
+      });
       return { ok: false, error: "invalid_model_output" };
     }
     return {
