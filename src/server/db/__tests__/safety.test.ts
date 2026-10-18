@@ -98,4 +98,21 @@ describe("database safety", () => {
     );
     expect(result.rows[0]?.count).toBe(0);
   });
+
+  it("allows cascading decision deletion only through the protected user path", async () => {
+    const receipt = await database.query<{ receipt_id: string }>(
+      `SELECT delete_bounds_user($1::uuid) AS receipt_id`,
+      [ids.user],
+    );
+    const decisions = await database.query<{ count: number }>(
+      `SELECT count(*)::int AS count FROM decisions WHERE user_id = $1`,
+      [ids.user],
+    );
+    const receipts = await database.query<{ count: number }>(
+      `SELECT count(*)::int AS count FROM data_deletion_receipts WHERE id = $1`,
+      [receipt.rows[0]?.receipt_id],
+    );
+    expect(decisions.rows[0]?.count).toBe(0);
+    expect(receipts.rows[0]?.count).toBe(1);
+  });
 });

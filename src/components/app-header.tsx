@@ -40,6 +40,12 @@ export function AppHeader({ active }: { active?: string }) {
           ))}
         </nav>
         <PauseControl />
+        <Link
+          className="hidden text-sm font-medium text-slate-600 hover:text-slate-950 lg:inline"
+          href="/settings"
+        >
+          Data settings
+        </Link>
         <form action="/api/auth/logout" method="post">
           <button className="text-sm font-medium text-slate-700 hover:text-slate-950">
             Sign out
