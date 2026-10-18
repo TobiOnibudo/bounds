@@ -66,14 +66,17 @@ Live execution would also require regulatory review, which is why this version r
 
 ## Local development
 
-Prerequisites: Node.js 20.9 or newer, pnpm 9, a SnapTrade OAuth test app, a Neon Postgres database, and an OpenAI API project.
+Prerequisites: Node.js 20.9 or newer, pnpm 9, Docker Desktop, a SnapTrade OAuth test app, and an OpenAI API project. Neon is only required for production; local development uses the included PostgreSQL container.
 
 ```bash
 pnpm install
+pnpm db:local:up
 cp .env.example .env.local
-pnpm db:migrate
+pnpm db:local:migrate
 pnpm dev
 ```
+
+For local Docker Postgres, set `DATABASE_URL` and `DATABASE_URL_UNPOOLED` in `.env.local` to `postgresql://bounds:bounds_local@127.0.0.1:5434/bounds`. Stop the database with `pnpm db:local:down`.
 
 Register `http://127.0.0.1:3000/oauth/snaptrade/callback` exactly in SnapTrade and open the app at `http://127.0.0.1:3000`.
 
