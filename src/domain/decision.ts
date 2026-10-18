@@ -1,0 +1,34 @@
+import { z } from "zod";
+
+export const ProposalWireSchema = z.object({
+  action: z.enum(["buy", "sell", "hold", "none"]),
+  ticker: z.string().nullable(),
+  suggestedNotional: z.number().nullable(),
+  rationale: z.string(),
+  evidenceFor: z.array(z.string()),
+  evidenceAgainst: z.array(z.string()),
+  uncertainty: z.string(),
+  missingInfo: z.array(z.string()),
+  alternativesConsidered: z.array(z.string()),
+});
+
+export const ProposalSchema = ProposalWireSchema.extend({
+  ticker: z.string().trim().min(1).max(10).nullable(),
+  suggestedNotional: z.number().positive().finite().nullable(),
+  rationale: z.string().max(1500),
+  evidenceFor: z.array(z.string().max(300)).max(5),
+  evidenceAgainst: z.array(z.string().max(300)).max(5),
+  uncertainty: z.string().max(500),
+  missingInfo: z.array(z.string().max(200)).max(5),
+  alternativesConsidered: z.array(z.string().max(200)).max(5),
+}).superRefine((proposal, context) => {
+  const isTrade = proposal.action === "buy" || proposal.action === "sell";
+  if (isTrade && (!proposal.ticker || proposal.suggestedNotional === null)) {
+    context.addIssue({
+      code: "custom",
+      message: "Trade proposals require a ticker and suggested notional",
+    });
+  }
+});
+
+export type Proposal = z.infer<typeof ProposalSchema>;
