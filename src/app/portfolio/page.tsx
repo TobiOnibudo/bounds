@@ -11,9 +11,25 @@ import { isAgentPaused } from "@/server/db/agent-state";
 export const metadata: Metadata = { title: pageTitle("Portfolio") };
 export const dynamic = "force-dynamic";
 
-export default async function PortfolioPage() {
+export default async function PortfolioPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const session = await getSession();
   if (!session.auth) redirect("/?auth_error=sign_in_required");
+  const query = await searchParams;
+  const agentError =
+    typeof query.agent_error === "string" ? query.agent_error : null;
+  const agentMessages: Record<string, string> = {
+    agent_paused: "The agent is paused. Resume it before running a new review.",
+    portfolio_unavailable:
+      "Bounds could not refresh your connected portfolio. Check the SnapTrade connection and try again.",
+    portfolio_incomplete:
+      "Your portfolio is missing cash or pricing data needed for a safe review.",
+    persistence_failed:
+      "The review could not be saved. Check the local database and try again.",
+  };
 
   const [portfolio, paused] = await Promise.all([
     fetchPortfolio(session.auth.userId),
@@ -25,6 +41,11 @@ export default async function PortfolioPage() {
       <AppHeader active="Portfolio" />
       <main className="mx-auto max-w-[1440px] px-5 py-5 sm:px-8">
         <div className="mt-5">
+          {agentError && agentMessages[agentError] ? (
+            <p className="mb-5 border-l-2 border-rose-600 bg-rose-50 px-4 py-3 text-sm text-rose-900">
+              {agentMessages[agentError]}
+            </p>
+          ) : null}
           {portfolio.ok ? (
             <PortfolioView
               accountName={portfolio.value.accountName}

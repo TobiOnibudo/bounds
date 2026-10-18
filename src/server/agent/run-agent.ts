@@ -7,7 +7,7 @@ import { simulateTrade, summarizePortfolio } from "@/domain/portfolio";
 import { type Result } from "@/domain/result";
 import { getServerEnv } from "@/lib/env";
 import { getDatabase } from "@/server/db/client";
-import { getActiveMandate } from "@/server/db/mandates";
+import { getOrCreateActiveMandate } from "@/server/db/mandates";
 import {
   agentState,
   auditEvents,
@@ -37,8 +37,7 @@ export async function runAgent(
     .limit(1);
   if (state?.paused) return { ok: false, error: "agent_paused" };
 
-  const mandate = await getActiveMandate(userId);
-  if (!mandate) return { ok: false, error: "mandate_missing" };
+  const mandate = await getOrCreateActiveMandate(userId);
 
   const portfolio = await fetchPortfolio(userId, { persist: false });
   if (!portfolio.ok || portfolio.value.unavailableAccounts.length > 0) {

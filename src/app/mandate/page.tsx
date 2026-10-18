@@ -7,7 +7,7 @@ import { pageTitle } from "@/lib/config";
 import { getActiveMandate } from "@/server/db/mandates";
 import { getSession } from "@/server/session";
 
-export const metadata: Metadata = { title: pageTitle("Mandate") };
+export const metadata: Metadata = { title: pageTitle("Rules") };
 export const dynamic = "force-dynamic";
 
 export default async function MandatePage() {
@@ -20,11 +20,11 @@ export default async function MandatePage() {
       <AppHeader active="Mandate" />
       <main className="mx-auto max-w-4xl px-5 py-10 sm:px-8">
         <section className="boundary-panel boundary-accent">
-          <h1 className="page-heading">Your mandate</h1>
+          <h1 className="page-heading">Decision rules</h1>
           <p className="mt-4 max-w-2xl leading-7 text-slate-600">
-            Define the constraints deterministic code applies to every proposal.
-            Saving creates a new version; it never rewrites the rules attached
-            to a past decision.
+            Set the boundaries Bounds uses when it evaluates a proposed trade.
+            You can change these anytime; past decisions keep the rules they
+            were evaluated against.
           </p>
           <MandateForm
             initial={mandate?.config ?? null}

@@ -5,7 +5,7 @@ import { PauseControl } from "@/components/pause-control";
 
 const navigation = [
   ["Portfolio", "/portfolio"],
-  ["Mandate", "/mandate"],
+  ["Rules", "/mandate"],
   ["Decisions", "/decisions"],
   ["About", "/about"],
 ] as const;

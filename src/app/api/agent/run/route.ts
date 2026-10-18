@@ -34,8 +34,33 @@ export async function POST(request: Request) {
     input.data.ticker || undefined,
   );
   if (!result.ok) {
-    const status = result.error === "agent_paused" ? 409 : 503;
-    return NextResponse.json({ error: result.error }, { status });
+    const status =
+      result.error === "agent_paused"
+        ? 409
+        : result.error === "mandate_missing"
+          ? 422
+          : result.error === "portfolio_incomplete"
+            ? 422
+            : 503;
+    const messages = {
+      agent_paused:
+        "The agent is paused. Resume it before running a new review.",
+      mandate_missing:
+        "Decision rules could not be created. Open Rules and save them before trying again.",
+      portfolio_unavailable:
+        "Bounds could not refresh the connected portfolio. Check the SnapTrade connection and try again.",
+      portfolio_incomplete:
+        "The portfolio is missing cash or pricing data needed for a safe review.",
+      persistence_failed:
+        "The review could not be saved. Check the local database and try again.",
+    } as const;
+    const payload = { error: result.error, message: messages[result.error] };
+    if (!contentType.includes("application/json")) {
+      const location = new URL("/portfolio", request.url);
+      location.searchParams.set("agent_error", result.error);
+      return NextResponse.redirect(location, { status: 303 });
+    }
+    return NextResponse.json(payload, { status });
   }
 
   if (!contentType.includes("application/json")) {

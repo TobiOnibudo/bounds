@@ -193,17 +193,17 @@ export function PortfolioView({
 
           <section className="boundary-panel boundary-accent">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="page-heading text-[2rem]">Mandate</h2>
+              <h2 className="page-heading text-[2rem]">Decision rules</h2>
               <Link
                 className="text-sm font-medium text-emerald-900"
                 href="/mandate"
               >
-                Set limits →
+                Review rules →
               </Link>
             </div>
             <p className="mt-4 border-l-2 border-emerald-700 pl-4 text-sm leading-6 text-slate-600">
-              Your mandate defines position caps, cash reserves, maximum order
-              size, excluded tickers, and permitted actions.
+              Bounds starts with sensible defaults. Adjust position caps, cash
+              reserves, order size, excluded tickers, and permitted actions.
             </p>
           </section>
         </aside>

@@ -80,3 +80,18 @@ export async function saveMandate(
     return saved;
   });
 }
+
+export async function getOrCreateActiveMandate(
+  userId: string,
+): Promise<StoredMandate> {
+  const existing = await getActiveMandate(userId);
+  if (existing) return existing;
+
+  return saveMandate(userId, {
+    maxPositionPct: 10,
+    minCashReservePct: 5,
+    maxOrderNotional: 1000,
+    excludedTickers: [],
+    allowedActions: ["buy", "sell"],
+  });
+}
