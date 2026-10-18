@@ -26,6 +26,8 @@
     "decimal.js": "^10.6.0",
     "@neondatabase/serverless": "^1.0.0",
     "drizzle-orm": "^0.44.0",
+    "iron-session": "^8.0.0",
+    "jose": "^6.0.0",
     "next": "^16.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
