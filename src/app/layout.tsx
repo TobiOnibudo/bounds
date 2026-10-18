@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
+import { pageTitle, PRODUCT } from "@/lib/config";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Bounds",
-  description: "A shadow-mode investing agent.",
+  title: pageTitle(),
+  description: PRODUCT.description,
+  openGraph: {
+    title: pageTitle(),
+    description: PRODUCT.description,
+    type: "website",
+  },
 };
 
 export default function RootLayout({

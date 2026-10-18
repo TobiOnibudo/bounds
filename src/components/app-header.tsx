@@ -1,0 +1,49 @@
+import Link from "next/link";
+
+import { PRODUCT } from "@/lib/config";
+
+const navigation = [
+  ["Portfolio", "/portfolio"],
+  ["Mandate", "/mandate"],
+  ["Decisions", "/decisions"],
+  ["About", "/about"],
+] as const;
+
+export function AppHeader({ active }: { active?: string }) {
+  return (
+    <header className="border-b border-slate-200 bg-white">
+      <div className="mx-auto flex min-h-18 max-w-[1440px] items-center gap-8 px-5 sm:px-8">
+        <Link
+          className="font-serif text-3xl font-semibold tracking-tight"
+          href="/"
+        >
+          {PRODUCT.name}
+        </Link>
+        <nav
+          aria-label="Primary"
+          className="ml-auto hidden self-stretch md:flex"
+        >
+          {navigation.map(([label, href]) => (
+            <Link
+              aria-current={active === label ? "page" : undefined}
+              className={`flex items-center border-b-2 px-5 text-sm font-medium transition-colors ${
+                active === label
+                  ? "border-emerald-800 text-slate-950"
+                  : "border-transparent text-slate-600 hover:text-slate-950"
+              }`}
+              href={href}
+              key={href}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <form action="/api/auth/logout" method="post">
+          <button className="text-sm font-medium text-slate-700 hover:text-slate-950">
+            Sign out
+          </button>
+        </form>
+      </div>
+    </header>
+  );
+}
