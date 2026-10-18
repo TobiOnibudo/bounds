@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 
 import { AppHeader } from "@/components/app-header";
 import { PortfolioView } from "@/components/portfolio-view";
-import { SimulationNotice } from "@/components/simulation-notice";
 import { pageTitle } from "@/lib/config";
 import { fetchPortfolio } from "@/server/snaptrade/portfolio-service";
 import { getSession } from "@/server/session";
@@ -25,7 +24,6 @@ export default async function PortfolioPage() {
     <>
       <AppHeader active="Portfolio" />
       <main className="mx-auto max-w-[1440px] px-5 py-5 sm:px-8">
-        <SimulationNotice />
         <div className="mt-5">
           {portfolio.ok ? (
             <PortfolioView

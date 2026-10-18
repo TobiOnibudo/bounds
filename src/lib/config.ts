@@ -1,11 +1,9 @@
 export const PRODUCT = {
   name: "Bounds",
-  descriptor: "a shadow-mode investing agent",
+  descriptor: "an investing decision agent",
   tagline: "Stays inside the lines you draw.",
   description:
-    "Bounds proposes hypothetical trades, checks them against your mandate, and explains every decision.",
-  simulationNotice:
-    "Simulation only. This app never places trades and is not investment advice.",
+    "Bounds proposes trades, checks them against your mandate, and explains every decision.",
 } as const;
 
 export const DEFAULT_DATA_FRESHNESS_MINUTES = 15;

@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { SimulationNotice } from "@/components/simulation-notice";
 import { PRODUCT } from "@/lib/config";
 
 export default async function HomePage({
@@ -34,8 +33,7 @@ export default async function HomePage({
           </h1>
           <p className="mt-8 max-w-2xl text-xl leading-8 text-slate-600">
             Bounds proposes trades, checks them against the limits you set, and
-            explains every decision. It runs in shadow mode: it simulates, and
-            never places an order.
+            explains every decision before you review the result.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-5">
             <a className="button-primary" href="/api/auth/login">
@@ -85,11 +83,9 @@ export default async function HomePage({
       </div>
 
       <div className="mx-auto max-w-7xl px-5 pb-8 sm:px-8">
-        <SimulationNotice />
         <p className="mt-5 max-w-3xl text-sm leading-6 text-slate-500">
-          Bounds is the smallest, safest slice of a larger idea: an agent that
-          proposes, explains, and eventually acts within boundaries you set.
-          Live execution is not built.
+          Bounds keeps the decision, evidence, and policy checks together so
+          every proposed action is easy to review.
         </p>
       </div>
     </main>
