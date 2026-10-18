@@ -12,10 +12,10 @@ const navigation = [
 
 export function AppHeader({ active }: { active?: string }) {
   return (
-    <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex min-h-18 max-w-[1440px] items-center gap-8 px-5 sm:px-8">
+    <header className="border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex min-h-16 max-w-[1440px] items-center gap-4 px-5 sm:min-h-18 sm:gap-8 sm:px-8">
         <Link
-          className="font-serif text-3xl font-semibold tracking-tight"
+          className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl"
           href="/"
         >
           {PRODUCT.name}
@@ -52,6 +52,25 @@ export function AppHeader({ active }: { active?: string }) {
           </button>
         </form>
       </div>
+      <nav
+        aria-label="Mobile primary"
+        className="flex border-t border-slate-100 px-5 sm:px-8 md:hidden"
+      >
+        {navigation.slice(0, 3).map(([label, href]) => (
+          <Link
+            aria-current={active === label ? "page" : undefined}
+            className={`flex-1 border-b-2 py-3 text-center text-xs font-semibold transition-colors ${
+              active === label
+                ? "border-emerald-800 text-emerald-900"
+                : "border-transparent text-slate-500"
+            }`}
+            href={href}
+            key={href}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
     </header>
   );
 }

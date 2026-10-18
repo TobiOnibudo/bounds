@@ -45,10 +45,10 @@ export function PortfolioView({
       ) : null}
       <div className="dashboard-grid portfolio-dashboard">
         <section className="boundary-panel portfolio-primary lg:col-span-8">
-          <div className="flex flex-wrap items-start justify-between gap-5">
+          <div className="portfolio-header flex flex-wrap items-start justify-between gap-5">
             <div>
-              <p className="text-sm text-slate-500">{accountName}</p>
-              <h1 className="page-heading mt-1">Portfolio</h1>
+              <p className="data-label">Connected account</p>
+              <h1 className="page-heading mt-2">{accountName}</h1>
             </div>
             <div className="flex items-center gap-3">
               <span
@@ -64,7 +64,7 @@ export function PortfolioView({
             </div>
           </div>
 
-          <div className="mt-7 grid gap-5 border-b border-slate-200 pb-7 sm:grid-cols-2">
+          <div className="portfolio-overview mt-7 grid gap-5 sm:grid-cols-2">
             <div>
               <p className="data-label">Total portfolio value</p>
               <p className="data-value">
@@ -77,8 +77,8 @@ export function PortfolioView({
             </div>
           </div>
 
-          <div className="mt-7">
-            <h2 className="section-heading">Allocation</h2>
+          <div className="mt-8">
+            <h2 className="section-heading">Allocation snapshot</h2>
             {summary ? (
               <>
                 <div
@@ -115,7 +115,7 @@ export function PortfolioView({
             )}
           </div>
 
-          <div className="portfolio-positions mt-8 overflow-auto">
+          <div className="portfolio-positions mt-6 overflow-hidden">
             <table className="data-table">
               <caption className="section-heading mb-3 text-left">
                 Positions
@@ -157,13 +157,13 @@ export function PortfolioView({
 
         <aside className="portfolio-sidebar space-y-5 lg:col-span-4">
           <section className="boundary-panel boundary-accent">
-            <h2 className="page-heading text-[2rem]">Run agent</h2>
+            <h2 className="page-heading text-[2rem]">Review a trade</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              Generate a simulated proposal based on your portfolio and mandate.
+              Turn your portfolio and decision rules into a clear next action.
             </p>
             <form action="/api/agent/run" className="mt-5" method="post">
               <label className="field-label" htmlFor="ticker">
-                Optional: focus on a ticker
+                Start with a ticker
               </label>
               <input
                 className="field-input"
@@ -177,7 +177,7 @@ export function PortfolioView({
                 disabled={paused}
                 type="submit"
               >
-                {paused ? "Agent paused" : "Run agent"}
+                {paused ? "Reviews paused" : "Review trade"}
               </button>
             </form>
             {paused ? (

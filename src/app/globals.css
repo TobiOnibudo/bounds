@@ -3,6 +3,9 @@
 :root {
   --background: #ffffff;
   --foreground: #111827;
+  --line: #e2e8f0;
+  --brand: #065f46;
+  --brand-soft: #ecfdf5;
 }
 
 * {
@@ -46,7 +49,7 @@ body {
 
 .dashboard-grid {
   display: grid;
-  gap: 1.25rem;
+  gap: 1.5rem;
 }
 
 .portfolio-primary {
@@ -71,13 +74,16 @@ section {
     overflow: hidden;
   }
 
-  .portfolio-dashboard {
-    height: 100%;
-  }
-
+  .portfolio-workspace > div,
+  .portfolio-dashboard,
   .portfolio-primary,
   .portfolio-sidebar {
+    height: 100%;
     min-height: 0;
+  }
+
+  .portfolio-primary {
+    overflow: hidden;
   }
 
   .portfolio-positions {
@@ -86,16 +92,17 @@ section {
   }
 
   .portfolio-sidebar {
-    overflow-y: auto;
-    padding-right: 0.25rem;
+    overflow: hidden;
   }
 }
 
 .boundary-panel {
   position: relative;
-  border: 1px solid #dbe1e8;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
   background: #fff;
-  padding: clamp(1.25rem, 3vw, 2rem);
+  padding: clamp(1.25rem, 2.25vw, 1.75rem);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.03);
 }
 
 .boundary-accent::before {
@@ -103,8 +110,9 @@ section {
   top: 0;
   bottom: 0;
   left: 0;
-  width: 0.25rem;
-  background: #065f46;
+  width: 0.2rem;
+  border-radius: 1rem 0 0 1rem;
+  background: var(--brand);
   content: "";
 }
 
@@ -149,13 +157,72 @@ section {
 }
 
 .button-primary {
-  border: 1px solid #065f46;
-  background: #065f46;
+  border: 1px solid var(--brand);
+  background: var(--brand);
   color: #fff;
 }
 
 .button-primary:hover {
   background: #064e3b;
+}
+
+.portfolio-workspace {
+  padding-top: clamp(1rem, 2vw, 1.5rem);
+  padding-bottom: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.portfolio-header {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1.25rem;
+}
+
+.portfolio-overview {
+  border: 1px solid #dcefe8;
+  border-radius: 0.875rem;
+  padding: 1.25rem;
+  background: linear-gradient(135deg, #ffffff 0%, var(--brand-soft) 100%);
+}
+
+.portfolio-sidebar .boundary-panel:first-child {
+  background: linear-gradient(145deg, #ffffff 25%, var(--brand-soft) 100%);
+}
+
+@media (min-width: 64rem) and (max-height: 56rem) {
+  .portfolio-workspace {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .boundary-panel {
+    padding: 1.1rem;
+  }
+
+  .portfolio-header {
+    padding-bottom: 0.75rem;
+  }
+
+  .portfolio-overview {
+    margin-top: 0.75rem;
+    padding: 0.85rem;
+  }
+
+  .portfolio-primary > div:nth-child(3) {
+    margin-top: 0.9rem;
+  }
+
+  .portfolio-positions {
+    margin-top: 0.9rem;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding-top: 0.45rem;
+    padding-bottom: 0.45rem;
+  }
+
+  .portfolio-sidebar {
+    gap: 0.75rem;
+  }
 }
 
 .button-secondary {
