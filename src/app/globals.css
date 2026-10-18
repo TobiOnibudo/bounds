@@ -14,7 +14,9 @@ html {
 }
 
 body {
+  min-width: 0;
   margin: 0;
+  overflow-x: hidden;
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
@@ -45,6 +47,13 @@ body {
 .dashboard-grid {
   display: grid;
   gap: 1.25rem;
+}
+
+.dashboard-grid > *,
+.boundary-panel,
+main,
+section {
+  min-width: 0;
 }
 
 @media (min-width: 64rem) {
@@ -133,9 +142,9 @@ body {
 
 .data-table {
   width: 100%;
-  min-width: 38rem;
   border-collapse: collapse;
   font-size: 0.875rem;
+  table-layout: fixed;
 }
 
 .data-table th {
@@ -147,8 +156,24 @@ body {
 
 .data-table th,
 .data-table td {
+  overflow-wrap: anywhere;
   border-bottom: 1px solid #e2e8f0;
   padding: 0.65rem 0.75rem;
+}
+
+@media (max-width: 40rem) {
+  .boundary-panel {
+    padding: 1.25rem;
+  }
+
+  .data-table {
+    font-size: 0.75rem;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 0.6rem 0.45rem;
+  }
 }
 
 a {
