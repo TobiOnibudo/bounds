@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
 
+import { sealData, unsealData } from "iron-session";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { z } from "zod";
 
@@ -12,6 +13,7 @@ import { getServerEnv } from "@/lib/env";
 const DISCOVERY_URL =
   "https://api.snaptrade.com/.well-known/openid-configuration";
 const OAUTH_SCOPE = "openid read";
+const OAUTH_STATE_TTL_SECONDS = 10 * 60;
 
 const DiscoverySchema = z.object({
   issuer: z.url(),
@@ -34,6 +36,11 @@ const TokenSchema = z.object({
 const IdentitySchema = z.object({
   sub: z.uuid(),
   nonce: z.string(),
+});
+
+const OAuthStateSchema = z.object({
+  nonce: z.string().min(1),
+  codeVerifier: z.string().min(1),
 });
 
 export interface OAuthAttempt {
@@ -63,6 +70,32 @@ function base64Url(bytes: Buffer): string {
   return bytes.toString("base64url");
 }
 
+export async function sealOAuthState(input: {
+  nonce: string;
+  codeVerifier: string;
+}): Promise<string> {
+  return sealData(input, {
+    password: getServerEnv().SESSION_SECRET,
+    ttl: OAUTH_STATE_TTL_SECONDS,
+  });
+}
+
+export async function unsealOAuthState(
+  state: string,
+): Promise<Result<z.infer<typeof OAuthStateSchema>, "invalid_state">> {
+  try {
+    const value = await unsealData<unknown>(state, {
+      password: getServerEnv().SESSION_SECRET,
+    });
+    const parsed = OAuthStateSchema.safeParse(value);
+    return parsed.success
+      ? { ok: true, value: parsed.data }
+      : { ok: false, error: "invalid_state" };
+  } catch {
+    return { ok: false, error: "invalid_state" };
+  }
+}
+
 async function discover() {
   if (cachedDiscovery) return cachedDiscovery;
   const response = await fetch(DISCOVERY_URL, {
@@ -85,10 +118,12 @@ export async function createAuthorizationRequest(): Promise<
     }
 
     const env = getServerEnv();
+    const nonce = base64Url(randomBytes(32));
+    const codeVerifier = base64Url(randomBytes(64));
     const attempt = {
-      state: base64Url(randomBytes(32)),
-      nonce: base64Url(randomBytes(32)),
-      codeVerifier: base64Url(randomBytes(64)),
+      state: await sealOAuthState({ nonce, codeVerifier }),
+      nonce,
+      codeVerifier,
     };
     const challenge = createHash("sha256")
       .update(attempt.codeVerifier)

@@ -6,6 +6,7 @@ import { getDatabase } from "@/server/db/client";
 import { users } from "@/server/db/schema";
 import {
   exchangeAuthorizationCode,
+  unsealOAuthState,
   verifyIdentity,
 } from "@/server/snaptrade/oauth";
 import { getSession } from "@/server/session";
@@ -29,24 +30,28 @@ export async function GET(request: Request) {
     code: url.searchParams.get("code"),
     state: url.searchParams.get("state"),
   });
-  const session = await getSession();
-  const attempt = session.oauthAttempt;
-  delete session.oauthAttempt;
-  await session.save();
-
-  if (!parsed.success || !attempt || parsed.data.state !== attempt.state) {
+  if (!parsed.success) {
     return redirectWithError(request, "invalid_state");
   }
 
+  const state = await unsealOAuthState(parsed.data.state);
+  if (!state.ok) return redirectWithError(request, "invalid_state");
+
+  const session = await getSession();
+  delete session.oauthAttempt;
+
   const tokens = await exchangeAuthorizationCode(
     parsed.data.code,
-    attempt.codeVerifier,
+    state.value.codeVerifier,
   );
   if (!tokens.ok || !tokens.value.idToken) {
     return redirectWithError(request, "token_exchange_failed");
   }
 
-  const identity = await verifyIdentity(tokens.value.idToken, attempt.nonce);
+  const identity = await verifyIdentity(
+    tokens.value.idToken,
+    state.value.nonce,
+  );
   if (!identity.ok) return redirectWithError(request, "invalid_identity");
 
   const db = getDatabase();
