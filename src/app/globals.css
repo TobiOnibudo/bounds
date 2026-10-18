@@ -5,7 +5,6 @@
   --foreground: #111827;
   --line: #e2e8f0;
   --brand: #065f46;
-  --brand-soft: #ecfdf5;
 }
 
 * {
@@ -106,14 +105,7 @@ section {
 }
 
 .boundary-accent::before {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 0.2rem;
-  border-radius: 1rem 0 0 1rem;
-  background: var(--brand);
-  content: "";
+  display: none;
 }
 
 .data-label,
@@ -177,14 +169,14 @@ section {
 }
 
 .portfolio-overview {
-  border: 1px solid #dcefe8;
+  border: 1px solid var(--line);
   border-radius: 0.875rem;
   padding: 1.25rem;
-  background: linear-gradient(135deg, #ffffff 0%, var(--brand-soft) 100%);
+  background: #fff;
 }
 
 .portfolio-sidebar .boundary-panel:first-child {
-  background: linear-gradient(145deg, #ffffff 25%, var(--brand-soft) 100%);
+  border-color: #b7d8cc;
 }
 
 @media (min-width: 64rem) and (max-height: 56rem) {
