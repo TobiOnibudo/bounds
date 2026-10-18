@@ -7,6 +7,7 @@ import { SimulationNotice } from "@/components/simulation-notice";
 import { pageTitle } from "@/lib/config";
 import { fetchPortfolio } from "@/server/snaptrade/portfolio-service";
 import { getSession } from "@/server/session";
+import { isAgentPaused } from "@/server/db/agent-state";
 
 export const metadata: Metadata = { title: pageTitle("Portfolio") };
 export const dynamic = "force-dynamic";
@@ -15,7 +16,10 @@ export default async function PortfolioPage() {
   const session = await getSession();
   if (!session.auth) redirect("/?auth_error=sign_in_required");
 
-  const portfolio = await fetchPortfolio(session.auth.userId);
+  const [portfolio, paused] = await Promise.all([
+    fetchPortfolio(session.auth.userId),
+    isAgentPaused(session.auth.userId),
+  ]);
 
   return (
     <>
@@ -27,6 +31,7 @@ export default async function PortfolioPage() {
             <PortfolioView
               accountName={portfolio.value.accountName}
               partial={portfolio.value.unavailableAccounts.length > 0}
+              paused={paused}
               snapshot={portfolio.value.snapshot}
             />
           ) : (

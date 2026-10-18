@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { PRODUCT } from "@/lib/config";
+import { PauseControl } from "@/components/pause-control";
 
 const navigation = [
   ["Portfolio", "/portfolio"],
@@ -38,6 +39,7 @@ export function AppHeader({ active }: { active?: string }) {
             </Link>
           ))}
         </nav>
+        <PauseControl />
         <form action="/api/auth/logout" method="post">
           <button className="text-sm font-medium text-slate-700 hover:text-slate-950">
             Sign out

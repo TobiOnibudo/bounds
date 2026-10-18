@@ -25,10 +25,12 @@ export function PortfolioView({
   accountName,
   snapshot,
   partial,
+  paused,
 }: {
   accountName: string;
   snapshot: PortfolioSnapshot;
   partial: boolean;
+  paused: boolean;
 }) {
   const summary = summarizePortfolio(snapshot);
   const allocations = summary?.allocations ?? [];
@@ -170,10 +172,19 @@ export function PortfolioView({
                 name="ticker"
                 placeholder="e.g. AAPL"
               />
-              <button className="button-primary mt-4 w-full" type="submit">
-                Run agent
+              <button
+                className="button-primary mt-4 w-full disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-300"
+                disabled={paused}
+                type="submit"
+              >
+                {paused ? "Agent paused" : "Run agent"}
               </button>
             </form>
+            {paused ? (
+              <p className="mt-3 text-sm font-medium text-amber-800">
+                Resume the agent from the header before starting a new run.
+              </p>
+            ) : null}
             <p className="mt-4 text-xs leading-5 text-slate-600">
               Only holdings, weights, cash, and your mandate are sent to
               OpenAI—never tokens, identifiers, or account numbers.
