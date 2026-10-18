@@ -5,14 +5,6 @@ import { pageTitle, PRODUCT } from "@/lib/config";
 
 export const metadata: Metadata = { title: pageTitle("About") };
 
-const roadmap = [
-  "An order-intent state machine with idempotency and reconciliation",
-  "Webhook- and event-driven monitoring",
-  "Richer evidence sources for bounded classification",
-  "An evaluation harness against rules-only and plain-model baselines",
-  "Multi-account support",
-];
-
 export default function AboutPage() {
   return (
     <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:h-screen lg:overflow-hidden lg:py-10">
@@ -49,7 +41,7 @@ export default function AboutPage() {
           </p>
         </section>
 
-        <section className="lg:col-span-3">
+        <section className="lg:col-span-7">
           <h2 className="section-heading">Design principles</h2>
           <ul className="mt-5 space-y-4 text-sm leading-6 text-slate-700">
             <li>The model proposes; deterministic code decides.</li>
@@ -58,24 +50,6 @@ export default function AboutPage() {
             <li>Doing nothing is always an explicit alternative.</li>
             <li>Past rationale is never rewritten with hindsight.</li>
           </ul>
-        </section>
-
-        <section className="border-l border-slate-200 pl-7 lg:col-span-4">
-          <h2 className="section-heading">What I’d explore next</h2>
-          <ul className="mt-5 space-y-3">
-            {roadmap.map((item) => (
-              <li className="text-sm leading-5 text-slate-700" key={item}>
-                <span className="mr-2 font-semibold text-amber-700">
-                  Not built yet
-                </span>
-                {item}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-5 text-xs leading-5 text-slate-500">
-            Live execution would require a trading-capable integration and
-            regulatory review. This version stays deliberately in shadow mode.
-          </p>
         </section>
       </div>
     </main>
