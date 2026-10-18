@@ -199,7 +199,7 @@ export function PortfolioView({
                 </label>
               </div>
               <button
-                className="button-primary mt-4 w-full disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-300"
+                className="button-primary mt-4 w-full cursor-pointer disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-300"
                 disabled={paused}
                 type="submit"
               >
