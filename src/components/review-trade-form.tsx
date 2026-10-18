@@ -53,15 +53,23 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
         </label>
       </div>
       <button
-        className="button-primary mt-4 w-full cursor-pointer disabled:cursor-wait disabled:border-slate-300 disabled:bg-slate-300"
+        className="button-primary mt-4 w-full cursor-pointer gap-2 disabled:cursor-wait disabled:border-slate-300 disabled:bg-slate-300"
         disabled={paused || submitting}
         type="submit"
       >
-        {submitting
-          ? "Reviewing portfolio…"
-          : paused
-            ? "Reviews paused"
-            : "Review trade"}
+        {submitting ? (
+          <>
+            <span
+              aria-hidden="true"
+              className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+            />
+            Reviewing portfolio…
+          </>
+        ) : paused ? (
+          "Reviews paused"
+        ) : (
+          "Review trade"
+        )}
       </button>
       <p aria-live="polite" className="mt-3 text-center text-xs text-slate-500">
         {submitting
