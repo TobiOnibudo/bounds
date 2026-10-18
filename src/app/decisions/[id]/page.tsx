@@ -3,7 +3,6 @@ import { notFound, redirect } from "next/navigation";
 
 import { AppHeader } from "@/components/app-header";
 import { DecisionSummary } from "@/components/decision-summary";
-import { SimulationNotice } from "@/components/simulation-notice";
 import { pageTitle } from "@/lib/config";
 import { getDecision } from "@/server/db/decisions";
 import { getSession } from "@/server/session";
@@ -26,7 +25,6 @@ export default async function DecisionPage({
     <>
       <AppHeader active="Decisions" />
       <main className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
-        <SimulationNotice />
         <div className="mt-6">
           <DecisionSummary
             checks={decision.checks}
