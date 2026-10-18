@@ -98,4 +98,4 @@ export async function POST(request: Request) {
   return NextResponse.json(result.value, { status: 201 });
 }
 
-export const maxDuration = 35;
+export const maxDuration = 75;

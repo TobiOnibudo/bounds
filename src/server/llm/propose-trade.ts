@@ -94,6 +94,12 @@ async function generate(
       value: { proposal: strict.data, model: response.model },
     };
   } catch (error) {
+    console.error("OpenAI proposal request failed", {
+      code: error instanceof OpenAI.APIError ? error.code : undefined,
+      name: error instanceof Error ? error.name : "unknown",
+      status: error instanceof OpenAI.APIError ? error.status : undefined,
+      message: error instanceof Error ? error.message : "unknown error",
+    });
     if (error instanceof OpenAI.APIError && error.status === 400) {
       return { ok: false, error: "invalid_model_output" };
     }
