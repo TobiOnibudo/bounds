@@ -26,6 +26,10 @@ export interface ProposalInput {
   cashCents: number;
   mandate: Mandate;
   targetTicker?: string;
+  requestedTrade?: {
+    quantity?: number;
+    targetPrice?: number;
+  };
 }
 
 export interface ProposalResult {

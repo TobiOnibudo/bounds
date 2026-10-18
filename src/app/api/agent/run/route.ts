@@ -1,18 +1,39 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { getServerEnv } from "@/lib/env";
 import { runAgent } from "@/server/agent/run-agent";
 import { getSession } from "@/server/session";
 
-const RunSchema = z.object({
-  ticker: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z][A-Z0-9.-]{0,9}$/)
-    .optional()
-    .or(z.literal("")),
-});
+const RunSchema = z
+  .object({
+    ticker: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z][A-Z0-9.-]{0,9}$/)
+      .optional()
+      .or(z.literal("")),
+    quantity: z.coerce.number().positive().optional().or(z.literal("")),
+    targetPrice: z.coerce.number().positive().optional().or(z.literal("")),
+  })
+  .superRefine((input, context) => {
+    if ((input.quantity || input.targetPrice) && !input.ticker) {
+      context.addIssue({
+        code: "custom",
+        path: ["ticker"],
+        message:
+          "A ticker is required when quantity or target price is provided.",
+      });
+    }
+  });
+
+function appUrl(path: string): URL {
+  return new URL(
+    path,
+    new URL(getServerEnv().SNAPTRADE_OAUTH_REDIRECT_URI).origin,
+  );
+}
 
 export async function POST(request: Request) {
   const session = await getSession();
@@ -29,10 +50,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_request" }, { status: 400 });
   }
 
-  const result = await runAgent(
-    session.auth.userId,
-    input.data.ticker || undefined,
-  );
+  const result = await runAgent(session.auth.userId, {
+    ticker: input.data.ticker || undefined,
+    quantity:
+      typeof input.data.quantity === "number" ? input.data.quantity : undefined,
+    targetPrice:
+      typeof input.data.targetPrice === "number"
+        ? input.data.targetPrice
+        : undefined,
+  });
   if (!result.ok) {
     const status =
       result.error === "agent_paused"
@@ -56,7 +82,7 @@ export async function POST(request: Request) {
     } as const;
     const payload = { error: result.error, message: messages[result.error] };
     if (!contentType.includes("application/json")) {
-      const location = new URL("/portfolio", request.url);
+      const location = appUrl("/portfolio");
       location.searchParams.set("agent_error", result.error);
       return NextResponse.redirect(location, { status: 303 });
     }
@@ -65,7 +91,7 @@ export async function POST(request: Request) {
 
   if (!contentType.includes("application/json")) {
     return NextResponse.redirect(
-      new URL(`/decisions/${result.value.decisionId}`, request.url),
+      appUrl(`/decisions/${result.value.decisionId}`),
       { status: 303 },
     );
   }

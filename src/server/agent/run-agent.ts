@@ -27,7 +27,11 @@ export type AgentRunError =
 
 export async function runAgent(
   userId: string,
-  targetTicker?: string,
+  request: {
+    ticker?: string;
+    quantity?: number;
+    targetPrice?: number;
+  } = {},
 ): Promise<Result<{ decisionId: string }, AgentRunError>> {
   const db = getDatabase();
   const [state] = await db
@@ -66,7 +70,17 @@ export async function runAgent(
     holdings,
     cashCents: portfolio.value.snapshot.cashCents,
     mandate: mandate.config,
-    ...(targetTicker ? { targetTicker } : {}),
+    ...(request.ticker ? { targetTicker: request.ticker } : {}),
+    ...(request.quantity || request.targetPrice
+      ? {
+          requestedTrade: {
+            ...(request.quantity ? { quantity: request.quantity } : {}),
+            ...(request.targetPrice
+              ? { targetPrice: request.targetPrice }
+              : {}),
+          },
+        }
+      : {}),
   });
   const proposal = modelResult.ok
     ? modelResult.value.proposal

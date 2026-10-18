@@ -2,16 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { pageTitle, PRODUCT } from "@/lib/config";
+import { getSession } from "@/server/session";
 
 export const metadata: Metadata = { title: pageTitle("About") };
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const session = await getSession();
+  const returnHref = session.auth ? "/portfolio" : "/";
   return (
     <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:h-screen lg:overflow-hidden lg:py-10">
       <header className="flex items-center">
         <Link
           className="font-serif text-3xl font-semibold tracking-tight"
-          href="/"
+          href={returnHref}
         >
           {PRODUCT.name}
         </Link>
@@ -19,7 +22,7 @@ export default function AboutPage() {
           className="ml-auto text-sm font-semibold text-emerald-900"
           href="/"
         >
-          Back home
+          {session.auth ? "Back to portfolio" : "Back home"}
         </Link>
       </header>
 

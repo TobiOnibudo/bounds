@@ -162,16 +162,42 @@ export function PortfolioView({
               Turn your portfolio and decision rules into a clear next action.
             </p>
             <form action="/api/agent/run" className="mt-5" method="post">
-              <label className="field-label" htmlFor="ticker">
-                Start with a ticker
-              </label>
-              <input
-                className="field-input"
-                id="ticker"
-                maxLength={10}
-                name="ticker"
-                placeholder="e.g. AAPL"
-              />
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label className="field-label" htmlFor="ticker">
+                  Ticker
+                  <input
+                    className="field-input"
+                    id="ticker"
+                    maxLength={10}
+                    name="ticker"
+                    placeholder="AAPL"
+                  />
+                </label>
+                <label className="field-label" htmlFor="quantity">
+                  Quantity
+                  <input
+                    className="field-input"
+                    id="quantity"
+                    min="0.0001"
+                    name="quantity"
+                    placeholder="10"
+                    step="0.0001"
+                    type="number"
+                  />
+                </label>
+                <label className="field-label" htmlFor="targetPrice">
+                  Target price
+                  <input
+                    className="field-input"
+                    id="targetPrice"
+                    min="0.01"
+                    name="targetPrice"
+                    placeholder="175.00"
+                    step="0.01"
+                    type="number"
+                  />
+                </label>
+              </div>
               <button
                 className="button-primary mt-4 w-full disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-300"
                 disabled={paused}
