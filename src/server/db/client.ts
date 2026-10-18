@@ -15,12 +15,15 @@ let database: ReturnType<typeof createDatabase> | undefined;
 
 function createDatabase() {
   const connectionString = getServerEnv().DATABASE_URL;
+  const connectionUrl = new URL(connectionString);
+  const isLocalPostgres =
+    connectionUrl.protocol === "postgres:" ||
+    connectionUrl.protocol === "postgresql:"
+      ? connectionUrl.hostname === "localhost" ||
+        connectionUrl.hostname === "127.0.0.1"
+      : false;
 
-  if (
-    /^postgres(?:ql)?:\/\/(?:localhost|127\.0\.0\.1)(?::|\/)/.test(
-      connectionString,
-    )
-  ) {
+  if (isLocalPostgres) {
     const pool = new NodePool({ connectionString });
     return drizzleNode({ client: pool, schema }) as unknown as ReturnType<
       typeof drizzle
