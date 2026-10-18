@@ -39,7 +39,7 @@ export default async function PortfolioPage({
   return (
     <>
       <AppHeader active="Portfolio" />
-      <main className="mx-auto max-w-[1440px] px-5 py-5 sm:px-8">
+      <main className="portfolio-workspace mx-auto max-w-[1440px] px-5 py-5 sm:px-8">
         <div className="mt-5">
           {agentError && agentMessages[agentError] ? (
             <p className="mb-5 border-l-2 border-rose-600 bg-rose-50 px-4 py-3 text-sm text-rose-900">

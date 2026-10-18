@@ -49,6 +49,11 @@ body {
   gap: 1.25rem;
 }
 
+.portfolio-primary {
+  display: flex;
+  flex-direction: column;
+}
+
 .dashboard-grid > *,
 .boundary-panel,
 main,
@@ -59,6 +64,30 @@ section {
 @media (min-width: 64rem) {
   .dashboard-grid {
     grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .portfolio-workspace {
+    height: calc(100dvh - 4.5rem);
+    overflow: hidden;
+  }
+
+  .portfolio-dashboard {
+    height: 100%;
+  }
+
+  .portfolio-primary,
+  .portfolio-sidebar {
+    min-height: 0;
+  }
+
+  .portfolio-positions {
+    min-height: 0;
+    flex: 1;
+  }
+
+  .portfolio-sidebar {
+    overflow-y: auto;
+    padding-right: 0.25rem;
   }
 }
 

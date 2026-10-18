@@ -43,8 +43,8 @@ export function PortfolioView({
           is shown and is not presented as current.
         </p>
       ) : null}
-      <div className="dashboard-grid">
-        <section className="boundary-panel lg:col-span-8">
+      <div className="dashboard-grid portfolio-dashboard">
+        <section className="boundary-panel portfolio-primary lg:col-span-8">
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div>
               <p className="text-sm text-slate-500">{accountName}</p>
@@ -115,7 +115,7 @@ export function PortfolioView({
             )}
           </div>
 
-          <div className="mt-8 overflow-x-auto">
+          <div className="portfolio-positions mt-8 overflow-auto">
             <table className="data-table">
               <caption className="section-heading mb-3 text-left">
                 Positions
@@ -155,7 +155,7 @@ export function PortfolioView({
           </div>
         </section>
 
-        <aside className="space-y-5 lg:col-span-4">
+        <aside className="portfolio-sidebar space-y-5 lg:col-span-4">
           <section className="boundary-panel boundary-accent">
             <h2 className="page-heading text-[2rem]">Run agent</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
