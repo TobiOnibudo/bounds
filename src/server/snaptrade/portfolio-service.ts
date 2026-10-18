@@ -21,6 +21,7 @@ export interface PortfolioData {
 
 export async function fetchPortfolio(
   userId: string,
+  options: { persist?: boolean } = {},
 ): Promise<Result<PortfolioData, string>> {
   const accountResponse = await snapTradeGet("/accounts");
   if (!accountResponse.ok) return accountResponse;
@@ -56,17 +57,19 @@ export async function fetchPortfolio(
   );
   if (!snapshot.ok) return snapshot;
 
-  await getDatabase()
-    .insert(portfolioSnapshots)
-    .values({
-      userId,
-      accountRef: account.id,
-      payload: snapshot.value,
-      fetchedAt: new Date(snapshot.value.fetchedAt),
-      sourceSyncedAt: snapshot.value.sourceSyncedAt
-        ? new Date(snapshot.value.sourceSyncedAt)
-        : null,
-    });
+  if (options.persist !== false) {
+    await getDatabase()
+      .insert(portfolioSnapshots)
+      .values({
+        userId,
+        accountRef: account.id,
+        payload: snapshot.value,
+        fetchedAt: new Date(snapshot.value.fetchedAt),
+        sourceSyncedAt: snapshot.value.sourceSyncedAt
+          ? new Date(snapshot.value.sourceSyncedAt)
+          : null,
+      });
+  }
 
   return {
     ok: true,
