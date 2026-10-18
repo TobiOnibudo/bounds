@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { positionValueCents, summarizePortfolio } from "@/domain/portfolio";
 import type { PortfolioSnapshot } from "@/domain/types";
+import { ReviewTradeForm } from "@/components/review-trade-form";
 
 const money = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -161,51 +162,7 @@ export function PortfolioView({
             <p className="mt-2 text-sm leading-6 text-slate-600">
               Turn your portfolio and decision rules into a clear next action.
             </p>
-            <form action="/api/agent/run" className="mt-5" method="post">
-              <div className="grid gap-3 sm:grid-cols-3">
-                <label className="field-label" htmlFor="ticker">
-                  Ticker
-                  <input
-                    className="field-input"
-                    id="ticker"
-                    maxLength={10}
-                    name="ticker"
-                    placeholder="AAPL"
-                  />
-                </label>
-                <label className="field-label" htmlFor="quantity">
-                  Quantity
-                  <input
-                    className="field-input"
-                    id="quantity"
-                    min="0.0001"
-                    name="quantity"
-                    placeholder="10"
-                    step="0.0001"
-                    type="number"
-                  />
-                </label>
-                <label className="field-label" htmlFor="targetPrice">
-                  Target price
-                  <input
-                    className="field-input"
-                    id="targetPrice"
-                    min="0.01"
-                    name="targetPrice"
-                    placeholder="175.00"
-                    step="0.01"
-                    type="number"
-                  />
-                </label>
-              </div>
-              <button
-                className="button-primary mt-4 w-full cursor-pointer disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-300"
-                disabled={paused}
-                type="submit"
-              >
-                {paused ? "Reviews paused" : "Review trade"}
-              </button>
-            </form>
+            <ReviewTradeForm paused={paused} />
             {paused ? (
               <p className="mt-3 text-sm font-medium text-amber-800">
                 Resume the agent from the header before starting a new run.
