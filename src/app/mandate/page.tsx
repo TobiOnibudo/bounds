@@ -7,7 +7,7 @@ import { pageTitle } from "@/lib/config";
 import { getActiveMandate } from "@/server/db/mandates";
 import { getSession } from "@/server/session";
 
-export const metadata: Metadata = { title: pageTitle("Rules") };
+export const metadata: Metadata = { title: pageTitle("Guardrails") };
 export const dynamic = "force-dynamic";
 
 export default async function MandatePage() {
@@ -18,12 +18,12 @@ export default async function MandatePage() {
   return (
     <>
       <AppHeader active="Mandate" />
-      <main className="mx-auto max-w-4xl px-5 py-10 sm:px-8">
+      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
         <section className="boundary-panel boundary-accent">
-          <h1 className="page-heading">Decision rules</h1>
+          <h1 className="page-heading">Your trade guardrails</h1>
           <p className="mt-4 max-w-2xl leading-7 text-slate-600">
-            Set the boundaries Bounds uses when it evaluates a proposed trade.
-            You can change these anytime; past decisions keep the rules they
+            Configure separate protections for exposure, cash, order size, and
+            restricted symbols. Past decisions keep the exact guardrails they
             were evaluated against.
           </p>
           <MandateForm

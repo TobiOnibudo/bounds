@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "vercel-build": "next build",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
@@ -31,6 +32,7 @@
     "drizzle-orm": "^0.44.0",
     "iron-session": "^8.0.0",
     "jose": "^6.0.0",
+    "lucide-react": "^1.66.0",
     "next": "^16.0.0",
     "openai": "^6.0.0",
     "pg": "^8.23.1",

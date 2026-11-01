@@ -39,11 +39,8 @@ export default async function HomePage({
             <a className="button-primary" href="/api/auth/login">
               Sign in with SnapTrade
             </a>
-            <Link
-              className="text-sm font-semibold text-emerald-900"
-              href="/about"
-            >
-              How Bounds works →
+            <Link className="button-secondary" href="/demo">
+              Try the interactive demo
             </Link>
           </div>
           {query.auth_error ? (

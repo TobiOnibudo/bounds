@@ -158,9 +158,10 @@ export function PortfolioView({
 
         <aside className="portfolio-sidebar space-y-5 lg:col-span-4">
           <section className="boundary-panel boundary-accent">
-            <h2 className="page-heading text-[2rem]">Review a trade</h2>
+            <h2 className="page-heading text-[2rem]">Choose your next move</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              Turn your portfolio and decision rules into a clear next action.
+              Start with the question you have. Bounds will assess it against
+              your portfolio and rules before making a recommendation.
             </p>
             <ReviewTradeForm paused={paused} />
             {paused ? (

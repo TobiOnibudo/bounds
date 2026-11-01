@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Ban, Landmark, Plus, ShieldCheck, WalletCards } from "lucide-react";
 
 import type { Mandate } from "@/domain/types";
 
@@ -10,25 +11,88 @@ interface MandateFormProps {
 }
 
 export function MandateForm({ initial, version }: MandateFormProps) {
+  const fallback: Mandate = initial ?? {
+    maxPositionPct: 10,
+    minCashReservePct: 5,
+    maxOrderNotionalCents: 100000,
+    excludedTickers: [],
+    allowedActions: ["buy", "sell"],
+  };
+  const [profiles, setProfiles] = useState<
+    Array<{ id: string; name: string; config: Mandate }>
+  >([{ id: "default", name: "Core safety", config: fallback }]);
+  const [activeProfileId, setActiveProfileId] = useState("default");
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">(
     "idle",
   );
   const [savedVersion, setSavedVersion] = useState(version);
+  const activeProfile =
+    profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0]!;
+
+  useEffect(() => {
+    const stored = window.localStorage.getItem("bounds-policy-profiles");
+    if (!stored) return undefined;
+    try {
+      const parsed = JSON.parse(stored) as typeof profiles;
+      if (parsed.length) {
+        const frame = window.requestAnimationFrame(() => {
+          setProfiles(parsed);
+          setActiveProfileId(parsed[0]!.id);
+        });
+        return () => window.cancelAnimationFrame(frame);
+      }
+    } catch {
+      /* Ignore malformed local demo state. */
+    }
+    return undefined;
+  }, []);
+
+  function addProfile() {
+    const id = crypto.randomUUID();
+    setProfiles((current) => [
+      ...current,
+      {
+        id,
+        name: `Policy ${current.length + 1}`,
+        config: activeProfile.config,
+      },
+    ]);
+    setActiveProfileId(id);
+    setStatus("idle");
+  }
 
   async function submit(formData: FormData) {
     setStatus("saving");
+    const config: Mandate = {
+      maxPositionPct: Number(formData.get("maxPositionPct")),
+      minCashReservePct: Number(formData.get("minCashReservePct")),
+      maxOrderNotionalCents: Math.round(
+        Number(formData.get("maxOrderNotional")) * 100,
+      ),
+      excludedTickers: String(formData.get("excludedTickers") ?? "")
+        .split(",")
+        .map((ticker) => ticker.trim().toUpperCase())
+        .filter(Boolean),
+      allowedActions: formData.getAll(
+        "allowedActions",
+      ) as Mandate["allowedActions"],
+    };
+    const updatedProfiles = profiles.map((profile) =>
+      profile.id === activeProfileId
+        ? { ...profile, name: String(formData.get("profileName")), config }
+        : profile,
+    );
+    setProfiles(updatedProfiles);
+    window.localStorage.setItem(
+      "bounds-policy-profiles",
+      JSON.stringify(updatedProfiles),
+    );
     const response = await fetch("/api/mandate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        maxPositionPct: Number(formData.get("maxPositionPct")),
-        minCashReservePct: Number(formData.get("minCashReservePct")),
-        maxOrderNotional: Number(formData.get("maxOrderNotional")),
-        excludedTickers: String(formData.get("excludedTickers") ?? "")
-          .split(",")
-          .map((ticker) => ticker.trim())
-          .filter(Boolean),
-        allowedActions: formData.getAll("allowedActions"),
+        ...config,
+        maxOrderNotional: config.maxOrderNotionalCents / 100,
       }),
     });
     if (!response.ok) {
@@ -42,80 +106,172 @@ export function MandateForm({ initial, version }: MandateFormProps) {
 
   return (
     <form action={submit} className="mt-8 space-y-7">
-      <div className="grid gap-6 sm:grid-cols-2">
-        <label className="field-label">
-          Maximum position (%)
-          <input
-            className="field-input"
-            defaultValue={initial?.maxPositionPct ?? 10}
-            max={100}
-            min={1}
-            name="maxPositionPct"
-            required
-            step="0.01"
-            type="number"
-          />
-        </label>
-        <label className="field-label">
-          Minimum cash reserve (%)
-          <input
-            className="field-input"
-            defaultValue={initial?.minCashReservePct ?? 5}
-            max={100}
-            min={0}
-            name="minCashReservePct"
-            required
-            step="0.01"
-            type="number"
-          />
-        </label>
-        <label className="field-label">
-          Maximum order notional (USD)
-          <input
-            className="field-input"
-            defaultValue={
-              initial ? (initial.maxOrderNotionalCents / 100).toFixed(2) : ""
-            }
-            min={0.01}
-            name="maxOrderNotional"
-            placeholder="1000.00"
-            required
-            step="0.01"
-            type="number"
-          />
-        </label>
-        <label className="field-label">
-          Excluded tickers
-          <input
-            className="field-input uppercase"
-            defaultValue={initial?.excludedTickers.join(", ") ?? ""}
-            name="excludedTickers"
-            placeholder="GME, TSLA"
-          />
-          <span className="mt-2 block text-xs font-normal text-slate-500">
-            Separate tickers with commas.
-          </span>
-        </label>
+      <div className="policy-intro">
+        <ShieldCheck
+          aria-hidden="true"
+          className="policy-intro-icon"
+          size={22}
+        />
+        <p>
+          <strong>Four guardrails, one clear outcome.</strong> Every enabled
+          guardrail is checked independently. A trade is accepted only when all
+          of them pass.
+        </p>
       </div>
-
-      <fieldset>
-        <legend className="field-label">Allowed actions</legend>
-        <div className="mt-3 flex gap-6">
-          {(["buy", "sell"] as const).map((action) => (
-            <label className="flex items-center gap-2 text-sm" key={action}>
-              <input
-                defaultChecked={
-                  initial?.allowedActions.includes(action) ?? true
-                }
-                name="allowedActions"
-                type="checkbox"
-                value={action}
-              />
-              <span className="capitalize">{action}</span>
-            </label>
+      <div className="profile-bar">
+        <div
+          className="profile-tabs"
+          role="tablist"
+          aria-label="Policy profiles"
+        >
+          {profiles.map((profile) => (
+            <button
+              aria-selected={profile.id === activeProfileId}
+              className={
+                profile.id === activeProfileId
+                  ? "profile-tab is-active"
+                  : "profile-tab"
+              }
+              key={profile.id}
+              onClick={() => {
+                setActiveProfileId(profile.id);
+                setStatus("idle");
+              }}
+              role="tab"
+              type="button"
+            >
+              {profile.name}
+            </button>
           ))}
         </div>
-      </fieldset>
+        <button
+          className="button-secondary gap-2"
+          onClick={addProfile}
+          type="button"
+        >
+          <Plus size={16} />
+          New profile
+        </button>
+      </div>
+      <label className="field-label max-w-sm">
+        Profile name
+        <input
+          className="field-input"
+          defaultValue={activeProfile.name}
+          key={`name-${activeProfile.id}`}
+          name="profileName"
+          required
+        />
+      </label>
+      <div className="policy-grid" key={activeProfile.id}>
+        <section className="policy-card">
+          <div className="policy-card-title">
+            <Landmark aria-hidden="true" className="policy-icon" size={20} />
+            <div>
+              <h2>Exposure limits</h2>
+              <p>Keep any one holding in proportion.</p>
+            </div>
+          </div>
+          <label className="field-label">
+            Maximum position (%)
+            <input
+              className="field-input"
+              defaultValue={activeProfile.config.maxPositionPct}
+              max={100}
+              min={1}
+              name="maxPositionPct"
+              required
+              step="0.01"
+              type="number"
+            />
+          </label>
+        </section>
+        <section className="policy-card">
+          <div className="policy-card-title">
+            <WalletCards aria-hidden="true" className="policy-icon" size={20} />
+            <div>
+              <h2>Cash protection</h2>
+              <p>Preserve cash after a purchase.</p>
+            </div>
+          </div>
+          <label className="field-label">
+            Minimum cash reserve (%)
+            <input
+              className="field-input"
+              defaultValue={activeProfile.config.minCashReservePct}
+              max={100}
+              min={0}
+              name="minCashReservePct"
+              required
+              step="0.01"
+              type="number"
+            />
+          </label>
+        </section>
+        <section className="policy-card">
+          <div className="policy-card-title">
+            <ShieldCheck aria-hidden="true" className="policy-icon" size={20} />
+            <div>
+              <h2>Order boundaries</h2>
+              <p>Limit the size and direction of a trade.</p>
+            </div>
+          </div>
+          <label className="field-label">
+            Maximum order notional (USD)
+            <input
+              className="field-input"
+              defaultValue={(
+                activeProfile.config.maxOrderNotionalCents / 100
+              ).toFixed(2)}
+              min={0.01}
+              name="maxOrderNotional"
+              placeholder="1000.00"
+              required
+              step="0.01"
+              type="number"
+            />
+          </label>
+          <fieldset className="mt-5">
+            <legend className="field-label">Allowed actions</legend>
+            <div className="mt-3 flex gap-6">
+              {(["buy", "sell"] as const).map((action) => (
+                <label className="flex items-center gap-2 text-sm" key={action}>
+                  <input
+                    defaultChecked={activeProfile.config.allowedActions.includes(
+                      action,
+                    )}
+                    name="allowedActions"
+                    type="checkbox"
+                    value={action}
+                  />
+                  <span className="capitalize">{action}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </section>
+        <section className="policy-card">
+          <div className="policy-card-title">
+            <Ban aria-hidden="true" className="policy-icon" size={20} />
+            <div>
+              <h2>Restricted symbols</h2>
+              <p>Always block the tickers you name.</p>
+            </div>
+          </div>
+          <label className="field-label">
+            Excluded tickers
+            <input
+              className="field-input uppercase"
+              defaultValue={activeProfile.config.excludedTickers.join(", ")}
+              name="excludedTickers"
+              placeholder="GME, TSLA"
+            />
+            <span className="mt-2 block text-xs font-normal text-slate-500">
+              Separate tickers with commas.
+            </span>
+          </label>
+        </section>
+      </div>
 
       <div className="flex flex-wrap items-center gap-4 border-t border-slate-200 pt-6">
         <button
