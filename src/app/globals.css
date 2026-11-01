@@ -32,15 +32,15 @@ body {
 
 .page-heading {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(2rem, 3vw, 2.75rem);
-  line-height: 1;
+  font-size: clamp(1.75rem, 2.4vw, 2.3rem);
+  line-height: 1.08;
   font-weight: 600;
   letter-spacing: -0.035em;
 }
 
 .section-heading {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.45rem;
+  font-size: 1.25rem;
   line-height: 1.2;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -48,7 +48,7 @@ body {
 
 .dashboard-grid {
   display: grid;
-  gap: 1.5rem;
+  gap: 1.1rem;
 }
 
 .portfolio-primary {
@@ -100,7 +100,7 @@ section {
   border: 1px solid var(--line);
   border-radius: 1rem;
   background: #fff;
-  padding: clamp(1.25rem, 2.25vw, 1.75rem);
+  padding: clamp(1rem, 1.75vw, 1.35rem);
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.03);
 }
 
@@ -119,7 +119,7 @@ section {
 .data-value {
   margin-top: 0.25rem;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(2rem, 4vw, 3.25rem);
+  font-size: clamp(1.65rem, 3vw, 2.4rem);
   line-height: 1.1;
   letter-spacing: -0.04em;
 }
@@ -129,7 +129,7 @@ section {
   margin-top: 0.5rem;
   border: 1px solid #cbd5e1;
   border-radius: 0.25rem;
-  padding: 0.7rem 0.8rem;
+  padding: 0.55rem 0.7rem;
   color: #0f172a;
 }
 
@@ -141,7 +141,7 @@ section {
 
 .review-type-switch {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.45rem;
 }
 
 .review-type {
@@ -151,7 +151,7 @@ section {
   align-items: start;
   border: 1px solid #e2e8f0;
   border-radius: 0.75rem;
-  padding: 0.85rem 0.9rem;
+  padding: 0.65rem 0.75rem;
   color: #475569;
   cursor: pointer;
   transition:
@@ -189,11 +189,11 @@ section {
 .button-primary,
 .button-secondary {
   display: inline-flex;
-  min-height: 2.75rem;
+  min-height: 2.5rem;
   align-items: center;
   justify-content: center;
   border-radius: 0.25rem;
-  padding: 0.65rem 1rem;
+  padding: 0.5rem 0.85rem;
   font-size: 0.875rem;
   font-weight: 600;
   transition:
@@ -212,19 +212,19 @@ section {
 }
 
 .portfolio-workspace {
-  padding-top: clamp(1rem, 2vw, 1.5rem);
-  padding-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  padding-top: clamp(0.75rem, 1.5vw, 1.1rem);
+  padding-bottom: clamp(1rem, 2vw, 1.5rem);
 }
 
 .portfolio-header {
   border-bottom: 1px solid var(--line);
-  padding-bottom: 1.25rem;
+  padding-bottom: 0.9rem;
 }
 
 .portfolio-overview {
   border: 1px solid var(--line);
   border-radius: 0.875rem;
-  padding: 1.25rem;
+  padding: 1rem;
   background: #fff;
 }
 
@@ -283,12 +283,12 @@ section {
 
 .button-danger {
   display: inline-flex;
-  min-height: 2.75rem;
+  min-height: 2.5rem;
   align-items: center;
   justify-content: center;
   border: 1px solid #be123c;
   border-radius: 0.5rem;
-  padding: 0.65rem 1rem;
+  padding: 0.5rem 0.85rem;
   background: #be123c;
   color: #fff;
   font-size: 0.875rem;
@@ -302,7 +302,7 @@ section {
 .decision-hero {
   border: 1px solid #cbd5e1;
   border-radius: 1rem;
-  padding: clamp(1.25rem, 2vw, 1.75rem);
+  padding: clamp(1rem, 1.5vw, 1.35rem);
   background: #fff;
 }
 
@@ -338,7 +338,7 @@ section {
   margin: 0.1rem 0 0;
   color: #0f172a;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(2.25rem, 3.5vw, 3.25rem);
+  font-size: clamp(2rem, 3vw, 2.75rem);
   line-height: 1;
   letter-spacing: -0.055em;
 }
@@ -388,13 +388,13 @@ section {
   margin-top: 0.2rem;
   color: #0f172a;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 2rem;
+  font-size: 1.6rem;
   letter-spacing: -0.04em;
 }
 
 .decision-layout {
   display: grid;
-  gap: 1.5rem;
+  gap: 1.1rem;
 }
 
 .decision-main {
@@ -491,7 +491,7 @@ section {
   align-items: flex-start;
   gap: 0.75rem;
   border-bottom: 1px solid #cbd5e1;
-  padding-bottom: 1.5rem;
+  padding-bottom: 1rem;
   color: #475569;
   font-size: 0.9375rem;
   line-height: 1.6;
@@ -517,13 +517,13 @@ section {
 .policy-card {
   border: 1px solid #dbe4ee;
   border-radius: 0.875rem;
-  padding: 1.25rem;
+  padding: 1rem;
   background: #fff;
 }
 .policy-card-title {
   display: flex;
   gap: 0.65rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.85rem;
 }
 .policy-card-title h2 {
   margin: 0;
@@ -588,7 +588,7 @@ section {
 .data-table td {
   overflow-wrap: anywhere;
   border-bottom: 1px solid #e2e8f0;
-  padding: 0.65rem 0.75rem;
+  padding: 0.5rem 0.65rem;
 }
 
 @media (max-width: 40rem) {
@@ -632,7 +632,7 @@ textarea {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem;
 }
 .profile-tabs {
   display: flex;
@@ -666,7 +666,7 @@ textarea {
 .profile-modal {
   width: min(100%, 28rem);
   border-radius: 1rem;
-  padding: 1.5rem;
+  padding: 1.25rem;
   background: #fff;
   box-shadow: 0 1.5rem 4rem rgb(15 23 42 / 0.25);
 }
@@ -684,7 +684,7 @@ textarea {
   margin: 0.5rem 0 0;
   color: #0f172a;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   letter-spacing: -0.03em;
 }
 
@@ -699,7 +699,7 @@ textarea {
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
-  margin-top: 1.5rem;
+  margin-top: 1.15rem;
 }
 .review-error {
   margin-top: 0.75rem;
@@ -711,7 +711,7 @@ textarea {
   position: relative;
   margin-top: 1rem;
   border-radius: 1rem;
-  padding: 1.35rem;
+  padding: 1rem;
   animation: result-in 320ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .instant-result.is-allowed {
@@ -731,7 +731,7 @@ textarea {
 }
 .instant-result-label {
   margin-top: 0.7rem;
-  font-size: 1.8rem;
+  font-size: 1.45rem;
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -758,34 +758,34 @@ textarea {
 .demo-page {
   min-height: 100vh;
   background: #f6f8f7;
-  padding: 0 1.25rem 4rem;
+  padding: 0 1.25rem 2.5rem;
 }
 .demo-header {
   display: flex;
   max-width: 72rem;
-  min-height: 5rem;
+  min-height: 4rem;
   margin: 0 auto;
   align-items: center;
   justify-content: space-between;
 }
 .demo-copy {
   max-width: 72rem;
-  margin: 4rem auto 2rem;
+  margin: 2.5rem auto 1.5rem;
 }
 .demo-copy h1 {
   max-width: 12ch;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(3rem, 7vw, 5.5rem);
+  font-size: clamp(2.25rem, 5vw, 3.75rem);
   line-height: 0.96;
   font-weight: 650;
   letter-spacing: -0.04em;
 }
 .demo-copy p {
   max-width: 42rem;
-  margin-top: 1.5rem;
+  margin-top: 0.85rem;
   color: #475569;
-  font-size: 1.1rem;
-  line-height: 1.7;
+  font-size: 1rem;
+  line-height: 1.55;
 }
 .demo-console {
   display: grid;
@@ -799,12 +799,12 @@ textarea {
 }
 .demo-form {
   display: grid;
-  gap: 1rem;
-  padding: clamp(1.5rem, 4vw, 3rem);
+  gap: 0.75rem;
+  padding: clamp(1rem, 2.5vw, 1.75rem);
 }
 .demo-result {
-  min-height: 20rem;
-  padding: clamp(1.5rem, 4vw, 3rem);
+  min-height: 15rem;
+  padding: clamp(1rem, 2.5vw, 1.75rem);
   background: #0f2d27;
   color: #d1fae5;
 }
@@ -822,7 +822,7 @@ textarea {
 .demo-result h2 {
   max-width: 20ch;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-size: clamp(1.65rem, 3vw, 2.4rem);
   line-height: 1.05;
   letter-spacing: -0.035em;
 }
@@ -844,7 +844,7 @@ textarea {
 }
 .demo-flow span {
   background: #fff;
-  padding: 1rem;
+  padding: 0.75rem;
   color: #334155;
   font-size: 0.8rem;
   font-weight: 650;
