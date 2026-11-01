@@ -553,6 +553,14 @@ section {
   accent-color: #065f46;
 }
 
+.policy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
 .policy-footnote {
   margin: 0;
   color: #64748b;

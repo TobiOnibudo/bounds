@@ -299,11 +299,19 @@ export function MandateForm({ initial, version }: MandateFormProps) {
               type="number"
             />
           </label>
-          <fieldset className="mt-5">
-            <legend className="field-label">Allowed actions</legend>
-            <div className="mt-3 flex gap-6">
+          <div
+            aria-labelledby="allowed-actions-label"
+            className="policy-actions"
+          >
+            <span className="field-label" id="allowed-actions-label">
+              Allowed actions
+            </span>
+            <div className="flex gap-4">
               {(["buy", "sell"] as const).map((action) => (
-                <label className="flex items-center gap-2 text-sm" key={action}>
+                <label
+                  className="flex items-center gap-1.5 text-sm"
+                  key={action}
+                >
                   <input
                     defaultChecked={activeProfile.config.allowedActions.includes(
                       action,
@@ -316,7 +324,7 @@ export function MandateForm({ initial, version }: MandateFormProps) {
                 </label>
               ))}
             </div>
-          </fieldset>
+          </div>
         </section>
         <section className="policy-card">
           <div className="policy-card-title">
