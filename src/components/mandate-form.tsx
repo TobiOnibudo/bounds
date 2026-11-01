@@ -17,6 +17,15 @@ interface MandateFormProps {
   version: number | null;
 }
 
+const ruleSections = [
+  { id: "exposure", label: "Exposure" },
+  { id: "cash", label: "Cash" },
+  { id: "order", label: "Order" },
+  { id: "restricted", label: "Restricted" },
+] as const;
+
+type RuleSection = (typeof ruleSections)[number]["id"];
+
 export function MandateForm({ initial, version }: MandateFormProps) {
   const fallback: Mandate = initial ?? {
     maxPositionPct: 10,
@@ -34,6 +43,8 @@ export function MandateForm({ initial, version }: MandateFormProps) {
   );
   const [savedVersion, setSavedVersion] = useState(version);
   const [confirmingDeletion, setConfirmingDeletion] = useState(false);
+  const [activeRuleSection, setActiveRuleSection] =
+    useState<RuleSection>("exposure");
   const activeProfile =
     profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0]!;
 
@@ -135,7 +146,7 @@ export function MandateForm({ initial, version }: MandateFormProps) {
   }
 
   return (
-    <form action={submit} className="mt-5 space-y-3">
+    <form action={submit} className="mt-5 space-y-3" noValidate>
       <div className="policy-intro">
         <ShieldCheck
           aria-hidden="true"
@@ -205,8 +216,34 @@ export function MandateForm({ initial, version }: MandateFormProps) {
           required
         />
       </label>
+      <div
+        aria-label="Guardrail categories"
+        className="policy-detail-tabs"
+        role="tablist"
+      >
+        {ruleSections.map((section) => (
+          <button
+            aria-selected={activeRuleSection === section.id}
+            className={
+              activeRuleSection === section.id
+                ? "policy-detail-tab is-active"
+                : "policy-detail-tab"
+            }
+            key={section.id}
+            onClick={() => setActiveRuleSection(section.id)}
+            role="tab"
+            type="button"
+          >
+            {section.label}
+          </button>
+        ))}
+      </div>
       <div className="policy-grid" key={activeProfile.id}>
-        <section className="policy-card">
+        <section
+          className={
+            activeRuleSection === "exposure" ? "policy-card" : "hidden"
+          }
+        >
           <div className="policy-card-title">
             <Landmark aria-hidden="true" className="policy-icon" size={20} />
             <div>
@@ -228,7 +265,9 @@ export function MandateForm({ initial, version }: MandateFormProps) {
             />
           </label>
         </section>
-        <section className="policy-card">
+        <section
+          className={activeRuleSection === "cash" ? "policy-card" : "hidden"}
+        >
           <div className="policy-card-title">
             <WalletCards aria-hidden="true" className="policy-icon" size={20} />
             <div>
@@ -250,7 +289,9 @@ export function MandateForm({ initial, version }: MandateFormProps) {
             />
           </label>
         </section>
-        <section className="policy-card">
+        <section
+          className={activeRuleSection === "order" ? "policy-card" : "hidden"}
+        >
           <div className="policy-card-title">
             <ShieldCheck aria-hidden="true" className="policy-icon" size={20} />
             <div>
@@ -292,7 +333,11 @@ export function MandateForm({ initial, version }: MandateFormProps) {
             </div>
           </fieldset>
         </section>
-        <section className="policy-card">
+        <section
+          className={
+            activeRuleSection === "restricted" ? "policy-card" : "hidden"
+          }
+        >
           <div className="policy-card-title">
             <Ban aria-hidden="true" className="policy-icon" size={20} />
             <div>

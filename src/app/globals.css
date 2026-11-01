@@ -514,6 +514,32 @@ section {
   display: grid;
   gap: 1rem;
 }
+
+.policy-detail-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.policy-detail-tab {
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 0.4rem 0.75rem;
+  color: #475569;
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.policy-detail-tab:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.policy-detail-tab.is-active {
+  border-color: #065f46;
+  background: #ecfdf5;
+  color: #065f46;
+}
 .policy-card {
   border: 1px solid #dbe4ee;
   border-radius: 0.875rem;
