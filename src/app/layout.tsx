@@ -5,6 +5,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: pageTitle(),
   description: PRODUCT.description,
+  icons: {
+    icon: "/icon.svg",
+  },
   openGraph: {
     title: pageTitle(),
     description: PRODUCT.description,
