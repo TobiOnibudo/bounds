@@ -33,7 +33,6 @@ export default async function DecisionsPage() {
                   <th>Action</th>
                   <th>Ticker</th>
                   <th>Outcome</th>
-                  <th>Model</th>
                 </tr>
               </thead>
               <tbody>
@@ -48,9 +47,13 @@ export default async function DecisionsPage() {
                       </Link>
                     </td>
                     <td className="capitalize">{record.proposal.action}</td>
-                    <td>{record.proposal.ticker ?? "—"}</td>
+                    <td>
+                      {record.proposal.ticker &&
+                      record.proposal.ticker !== "null"
+                        ? record.proposal.ticker
+                        : "—"}
+                    </td>
                     <td className="capitalize">{record.outcome}</td>
-                    <td>{record.model}</td>
                   </tr>
                 ))}
               </tbody>

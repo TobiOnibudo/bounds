@@ -121,10 +121,10 @@ export function DecisionSummary({
             <h1>{status.label}</h1>
           </div>
         </div>
-        <div className="mt-7 flex flex-wrap items-end justify-between gap-5">
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="decision-trade">{tradeTitle(proposal)}</p>
-            <p className="mt-3 max-w-2xl text-base leading-7 text-slate-700">
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-700">
               {status.detail}
             </p>
           </div>

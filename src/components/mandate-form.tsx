@@ -33,6 +33,7 @@ export function MandateForm({ initial, version }: MandateFormProps) {
     "idle",
   );
   const [savedVersion, setSavedVersion] = useState(version);
+  const [confirmingDeletion, setConfirmingDeletion] = useState(false);
   const activeProfile =
     profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0]!;
 
@@ -70,9 +71,6 @@ export function MandateForm({ initial, version }: MandateFormProps) {
 
   function deleteActiveProfile() {
     if (profiles.length === 1) return;
-    if (!window.confirm(`Delete the “${activeProfile.name}” policy profile?`)) {
-      return;
-    }
 
     const activeIndex = profiles.findIndex(
       (profile) => profile.id === activeProfileId,
@@ -89,6 +87,7 @@ export function MandateForm({ initial, version }: MandateFormProps) {
       "bounds-policy-profiles",
       JSON.stringify(updatedProfiles),
     );
+    setConfirmingDeletion(false);
     setStatus("idle");
   }
 
@@ -188,7 +187,7 @@ export function MandateForm({ initial, version }: MandateFormProps) {
             aria-label={`Delete ${activeProfile.name} policy profile`}
             className="button-secondary gap-2 border-rose-200 text-rose-700 hover:border-rose-300 hover:bg-rose-50"
             disabled={profiles.length === 1}
-            onClick={deleteActiveProfile}
+            onClick={() => setConfirmingDeletion(true)}
             type="button"
           >
             <Trash2 aria-hidden="true" size={16} />
@@ -334,6 +333,40 @@ export function MandateForm({ initial, version }: MandateFormProps) {
                 : "No mandate saved yet."}
         </p>
       </div>
+
+      {confirmingDeletion ? (
+        <div
+          aria-labelledby="delete-profile-title"
+          aria-modal="true"
+          className="profile-modal-backdrop"
+          role="dialog"
+        >
+          <section className="profile-modal">
+            <p className="profile-modal-eyebrow">Delete policy profile</p>
+            <h2 id="delete-profile-title">Delete “{activeProfile.name}”?</h2>
+            <p>
+              This removes the profile from this browser. Your saved mandate and
+              past decision records will remain unchanged.
+            </p>
+            <div className="profile-modal-actions">
+              <button
+                className="button-secondary"
+                onClick={() => setConfirmingDeletion(false)}
+                type="button"
+              >
+                Keep profile
+              </button>
+              <button
+                className="button-danger"
+                onClick={deleteActiveProfile}
+                type="button"
+              >
+                Delete profile
+              </button>
+            </div>
+          </section>
+        </div>
+      ) : null}
     </form>
   );
 }

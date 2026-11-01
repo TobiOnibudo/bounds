@@ -34,7 +34,7 @@ export default async function DecisionPage({
           />
         </div>
         <p className="mt-5 text-xs text-slate-500">
-          Mandate version {decision.mandateVersion} · Model {decision.model} ·{" "}
+          Mandate version {decision.mandateVersion} ·{" "}
           {decision.createdAt.toLocaleString("en-CA")}
         </p>
       </main>

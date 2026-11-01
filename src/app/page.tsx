@@ -67,7 +67,7 @@ export default async function HomePage({
               </li>
               <li className="flex gap-4">
                 <span className="font-serif text-xl text-emerald-800">02</span>
-                Let a model propose, then let deterministic code enforce the
+                Let Bounds propose, then let deterministic code enforce the
                 mandate.
               </li>
               <li className="flex gap-4">

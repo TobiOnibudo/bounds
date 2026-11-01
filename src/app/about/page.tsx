@@ -47,7 +47,7 @@ export default async function AboutPage() {
         <section className="lg:col-span-7">
           <h2 className="section-heading">Design principles</h2>
           <ul className="mt-5 space-y-4 text-sm leading-6 text-slate-700">
-            <li>The model proposes; deterministic code decides.</li>
+            <li>Bounds can suggest an action; deterministic code decides.</li>
             <li>If a check cannot complete, the outcome is blocked.</li>
             <li>The mandate never widens silently.</li>
             <li>Doing nothing is always an explicit alternative.</li>
