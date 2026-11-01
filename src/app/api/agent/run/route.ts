@@ -7,6 +7,8 @@ import { getSession } from "@/server/session";
 
 const RunSchema = z
   .object({
+    reviewType: z.enum(["portfolio", "trade"]).optional(),
+    action: z.enum(["buy", "sell"]).optional(),
     ticker: z
       .string()
       .trim()
@@ -24,6 +26,16 @@ const RunSchema = z
         path: ["ticker"],
         message:
           "A ticker is required when quantity or target price is provided.",
+      });
+    }
+    if (
+      input.reviewType === "trade" &&
+      (!input.ticker || !input.action || !input.quantity || !input.targetPrice)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["ticker"],
+        message: "Action, ticker, shares, and price are required.",
       });
     }
   });
@@ -52,6 +64,7 @@ export async function POST(request: Request) {
 
   const result = await runAgent(session.auth.userId, {
     ticker: input.data.ticker || undefined,
+    action: input.data.action,
     quantity:
       typeof input.data.quantity === "number" ? input.data.quantity : undefined,
     targetPrice:

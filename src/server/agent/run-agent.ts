@@ -3,6 +3,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 
 import { evaluatePolicy } from "@/domain/policy";
+import type { Proposal } from "@/domain/decision";
 import { simulateTrade, summarizePortfolio } from "@/domain/portfolio";
 import { type Result } from "@/domain/result";
 import { getServerEnv } from "@/lib/env";
@@ -29,10 +30,21 @@ export async function runAgent(
   userId: string,
   request: {
     ticker?: string;
+    action?: "buy" | "sell";
     quantity?: number;
     targetPrice?: number;
   } = {},
-): Promise<Result<{ decisionId: string }, AgentRunError>> {
+): Promise<
+  Result<
+    {
+      decisionId: string;
+      outcome: "allowed" | "blocked";
+      proposal: Proposal;
+      checks: ReturnType<typeof evaluatePolicy>["checks"];
+    },
+    AgentRunError
+  >
+> {
   const db = getDatabase();
   const [state] = await db
     .select({ paused: agentState.paused })
@@ -66,25 +78,34 @@ export async function runAgent(
       },
     ];
   });
-  const modelResult = await proposeTrade({
-    holdings,
-    cashCents: portfolio.value.snapshot.cashCents,
-    mandate: mandate.config,
-    ...(request.ticker ? { targetTicker: request.ticker } : {}),
-    ...(request.quantity || request.targetPrice
+  const directProposal: Proposal | null =
+    request.ticker && request.action && request.quantity && request.targetPrice
       ? {
-          requestedTrade: {
-            ...(request.quantity ? { quantity: request.quantity } : {}),
-            ...(request.targetPrice
-              ? { targetPrice: request.targetPrice }
-              : {}),
-          },
+          action: request.action,
+          ticker: request.ticker,
+          suggestedNotional: request.quantity * request.targetPrice,
+          rationale: `Direct check of ${request.action} ${request.quantity} ${request.ticker} at ${request.targetPrice} USD.`,
+          evidenceFor: [
+            "Submitted directly by the user for deterministic review.",
+          ],
+          evidenceAgainst: [],
+          uncertainty: "Execution price may differ from the entered price.",
+          missingInfo: [],
+          alternativesConsidered: ["Do nothing"],
         }
-      : {}),
-  });
-  const proposal = modelResult.ok
-    ? modelResult.value.proposal
-    : blockedProposal(modelResult.error);
+      : null;
+  const modelResult = directProposal
+    ? null
+    : await proposeTrade({
+        holdings,
+        cashCents: portfolio.value.snapshot.cashCents,
+        mandate: mandate.config,
+      });
+  const proposal =
+    directProposal ??
+    (modelResult?.ok
+      ? modelResult.value.proposal
+      : blockedProposal(modelResult?.error ?? "model_unavailable"));
   const policy = evaluatePolicy({
     proposal,
     snapshot: portfolio.value.snapshot,
@@ -92,13 +113,16 @@ export async function runAgent(
     now: new Date(),
     freshnessMinutes: getServerEnv().DATA_FRESHNESS_MAX_MINUTES,
   });
-  const outcome = modelResult.ok ? policy.outcome : "blocked";
+  const outcome =
+    directProposal || modelResult?.ok ? policy.outcome : "blocked";
   const simulation = policy.trade
     ? simulateTrade(portfolio.value.snapshot, policy.trade)
     : null;
-  const model = modelResult.ok
-    ? modelResult.value.model
-    : `${getServerEnv().OPENAI_MODEL} (${modelResult.error})`;
+  const model = directProposal
+    ? "deterministic-direct-check"
+    : modelResult?.ok
+      ? modelResult.value.model
+      : `${getServerEnv().OPENAI_MODEL} (${modelResult?.error ?? "model_unavailable"})`;
 
   try {
     const decisionId = await db.transaction(async (transaction) => {
@@ -138,7 +162,10 @@ export async function runAgent(
       });
       return decision.id;
     });
-    return { ok: true, value: { decisionId } };
+    return {
+      ok: true,
+      value: { decisionId, outcome, proposal, checks: policy.checks },
+    };
   } catch {
     return { ok: false, error: "persistence_failed" };
   }

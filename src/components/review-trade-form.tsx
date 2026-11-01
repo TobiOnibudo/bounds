@@ -1,59 +1,128 @@
 "use client";
 
+import { CheckCircle2, ShieldX, X } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
+
+type ReviewResult = {
+  decisionId: string;
+  outcome: "allowed" | "blocked";
+  proposal: { action: string; ticker: string | null };
+  checks: Array<{ id: string; passed: boolean; detail: string }>;
+};
 
 export function ReviewTradeForm({ paused }: { paused: boolean }) {
   const [submitting, setSubmitting] = useState(false);
+  const [reviewType, setReviewType] = useState<"portfolio" | "trade">(
+    "portfolio",
+  );
+  const [result, setResult] = useState<ReviewResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const isTradeReview = reviewType === "trade";
+
+  async function submit(formData: FormData) {
+    setSubmitting(true);
+    setResult(null);
+    setError(null);
+    const response = await fetch("/api/agent/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.fromEntries(formData)),
+    });
+    const body = (await response.json()) as ReviewResult & { message?: string };
+    setSubmitting(false);
+    if (!response.ok) {
+      setError(body.message ?? "The review could not be completed. Try again.");
+      return;
+    }
+    setResult(body);
+  }
 
   return (
-    <form
-      action="/api/agent/run"
-      aria-busy={submitting}
-      className="mt-5"
-      method="post"
-      onSubmit={() => setSubmitting(true)}
-    >
-      <div className="grid gap-3 sm:grid-cols-3">
-        <label className="field-label" htmlFor="ticker">
-          Ticker
-          <input
-            className="field-input"
-            disabled={submitting}
-            id="ticker"
-            maxLength={10}
-            name="ticker"
-            placeholder="AAPL"
-          />
-        </label>
-        <label className="field-label" htmlFor="quantity">
-          Quantity
-          <input
-            className="field-input"
-            disabled={submitting}
-            id="quantity"
-            min="0.0001"
-            name="quantity"
-            placeholder="10"
-            step="0.0001"
-            type="number"
-          />
-        </label>
-        <label className="field-label" htmlFor="targetPrice">
-          Target price
-          <input
-            className="field-input"
-            disabled={submitting}
-            id="targetPrice"
-            min="0.01"
-            name="targetPrice"
-            placeholder="175.00"
-            step="0.01"
-            type="number"
-          />
-        </label>
-      </div>
+    <form action={submit} aria-busy={submitting} className="mt-5">
+      <fieldset disabled={submitting}>
+        <legend className="sr-only">Review type</legend>
+        <div className="review-type-switch" role="radiogroup">
+          <label
+            className={
+              isTradeReview ? "review-type" : "review-type is-selected"
+            }
+          >
+            <input
+              checked={!isTradeReview}
+              name="reviewType"
+              onChange={() => setReviewType("portfolio")}
+              type="radio"
+              value="portfolio"
+            />
+            <span>Portfolio review</span>
+            <small>Let AI suggest the most relevant next action</small>
+          </label>
+          <label
+            className={
+              isTradeReview ? "review-type is-selected" : "review-type"
+            }
+          >
+            <input
+              checked={isTradeReview}
+              name="reviewType"
+              onChange={() => setReviewType("trade")}
+              type="radio"
+              value="trade"
+            />
+            <span>Specific trade</span>
+            <small>Run your exact trade through deterministic guardrails</small>
+          </label>
+        </div>
+        {isTradeReview ? (
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <label className="field-label">
+              Action
+              <select className="field-input" name="action" required>
+                <option value="buy">Buy</option>
+                <option value="sell">Sell</option>
+              </select>
+            </label>
+            <label className="field-label">
+              Ticker
+              <input
+                autoCapitalize="characters"
+                className="field-input uppercase"
+                maxLength={10}
+                name="ticker"
+                placeholder="AAPL"
+                required
+              />
+            </label>
+            <label className="field-label">
+              Shares
+              <input
+                className="field-input"
+                min="0.0001"
+                name="quantity"
+                placeholder="10"
+                required
+                step="0.0001"
+                type="number"
+              />
+            </label>
+            <label className="field-label">
+              Price per share (USD)
+              <input
+                className="field-input"
+                min="0.01"
+                name="targetPrice"
+                placeholder="175.00"
+                required
+                step="0.01"
+                type="number"
+              />
+            </label>
+          </div>
+        ) : null}
+      </fieldset>
       <button
-        className="button-primary mt-4 w-full cursor-pointer gap-2 disabled:cursor-wait disabled:border-slate-300 disabled:bg-slate-300"
+        className="button-primary mt-5 w-full cursor-pointer gap-2 disabled:cursor-wait disabled:border-slate-300 disabled:bg-slate-300"
         disabled={paused || submitting}
         type="submit"
       >
@@ -63,19 +132,61 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
               aria-hidden="true"
               className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
             />
-            Reviewing portfolio…
+            {isTradeReview ? "Checking tradeâ€¦" : "Reviewing portfolioâ€¦"}
           </>
         ) : paused ? (
           "Reviews paused"
+        ) : isTradeReview ? (
+          "Check trade"
         ) : (
-          "Review trade"
+          "Find the next action"
         )}
       </button>
-      <p aria-live="polite" className="mt-3 text-center text-xs text-slate-500">
-        {submitting
-          ? "Checking your portfolio and decision rules. This can take a few seconds."
-          : "Leave the fields blank for a portfolio-wide review."}
+      <p aria-live="polite" className="mt-3 text-sm leading-5 text-slate-500">
+        {isTradeReview
+          ? "No AI interpretation. Your exact inputs go directly to the policy engine."
+          : "Uses your holdings, cash, and active guardrails to suggest one action."}
       </p>
+      {error ? (
+        <p className="review-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {result ? (
+        <div className={`instant-result is-${result.outcome}`} role="status">
+          <button
+            aria-label="Close result"
+            className="instant-result-close"
+            onClick={() => setResult(null)}
+            type="button"
+          >
+            <X size={18} />
+          </button>
+          {result.outcome === "allowed" ? (
+            <CheckCircle2 aria-hidden="true" size={34} />
+          ) : (
+            <ShieldX aria-hidden="true" size={34} />
+          )}
+          <p className="instant-result-label">
+            {result.outcome === "allowed" ? "Accepted" : "Blocked"}
+          </p>
+          <h3 className="capitalize">
+            {result.proposal.action} {result.proposal.ticker}
+          </h3>
+          <p>
+            {result.outcome === "allowed"
+              ? "Every active guardrail passed."
+              : (result.checks.find((check) => !check.passed)?.detail ??
+                "A guardrail blocked this trade.")}
+          </p>
+          <Link
+            className="button-secondary mt-5"
+            href={`/decisions/${result.decisionId}`}
+          >
+            View full analysis
+          </Link>
+        </div>
+      ) : null}
     </form>
   );
 }
