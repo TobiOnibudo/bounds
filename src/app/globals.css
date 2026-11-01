@@ -552,6 +552,13 @@ section {
 .policy-toggle input {
   accent-color: #065f46;
 }
+
+.policy-footnote {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
 @media (min-width: 48rem) {
   .policy-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

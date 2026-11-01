@@ -21,11 +21,6 @@ export default async function MandatePage() {
       <main className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
         <section className="boundary-panel boundary-accent">
           <h1 className="page-heading">Your trade guardrails</h1>
-          <p className="mt-3 max-w-2xl leading-6 text-slate-600">
-            Configure separate protections for exposure, cash, order size, and
-            restricted symbols. Past decisions keep the exact guardrails they
-            were evaluated against.
-          </p>
           <MandateForm
             initial={mandate?.config ?? null}
             version={mandate?.version ?? null}

@@ -150,18 +150,6 @@ export function MandateForm({ initial, version }: MandateFormProps) {
 
   return (
     <form action={submit} className="mt-5 space-y-3" noValidate>
-      <div className="policy-intro">
-        <ShieldCheck
-          aria-hidden="true"
-          className="policy-intro-icon"
-          size={22}
-        />
-        <p>
-          <strong>Four guardrails, one clear outcome.</strong> Every enabled
-          guardrail is checked independently. A trade is accepted only when all
-          of them pass.
-        </p>
-      </div>
       <div className="profile-bar">
         <div
           className="profile-tabs"
@@ -379,6 +367,11 @@ export function MandateForm({ initial, version }: MandateFormProps) {
                 : "No mandate saved yet."}
         </p>
       </div>
+      <p className="policy-footnote">
+        Configure exposure, cash, order-size, and restricted-symbol guardrails.
+        Every enabled guardrail is checked independently, and decisions retain
+        the exact guardrails used for their evaluation.
+      </p>
 
       {confirmingDeletion ? (
         <div
