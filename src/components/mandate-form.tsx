@@ -17,14 +17,12 @@ interface MandateFormProps {
   version: number | null;
 }
 
-const ruleSections = [
-  { id: "exposure", label: "Exposure" },
-  { id: "cash", label: "Cash" },
-  { id: "order", label: "Order" },
-  { id: "restricted", label: "Restricted" },
-] as const;
-
-type RuleSection = (typeof ruleSections)[number]["id"];
+const defaultEnabledRules = {
+  exposure: true,
+  cash: true,
+  order: true,
+  restricted: true,
+};
 
 export function MandateForm({ initial, version }: MandateFormProps) {
   const fallback: Mandate = initial ?? {
@@ -43,10 +41,9 @@ export function MandateForm({ initial, version }: MandateFormProps) {
   );
   const [savedVersion, setSavedVersion] = useState(version);
   const [confirmingDeletion, setConfirmingDeletion] = useState(false);
-  const [activeRuleSection, setActiveRuleSection] =
-    useState<RuleSection>("exposure");
   const activeProfile =
     profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0]!;
+  const enabledRules = activeProfile.config.enabledRules ?? defaultEnabledRules;
 
   useEffect(() => {
     const stored = window.localStorage.getItem("bounds-policy-profiles");
@@ -117,6 +114,12 @@ export function MandateForm({ initial, version }: MandateFormProps) {
       allowedActions: formData.getAll(
         "allowedActions",
       ) as Mandate["allowedActions"],
+      enabledRules: {
+        exposure: formData.get("enabledExposure") === "on",
+        cash: formData.get("enabledCash") === "on",
+        order: formData.get("enabledOrder") === "on",
+        restricted: formData.get("enabledRestricted") === "on",
+      },
     };
     const updatedProfiles = profiles.map((profile) =>
       profile.id === activeProfileId
@@ -216,34 +219,8 @@ export function MandateForm({ initial, version }: MandateFormProps) {
           required
         />
       </label>
-      <div
-        aria-label="Guardrail categories"
-        className="policy-detail-tabs"
-        role="tablist"
-      >
-        {ruleSections.map((section) => (
-          <button
-            aria-selected={activeRuleSection === section.id}
-            className={
-              activeRuleSection === section.id
-                ? "policy-detail-tab is-active"
-                : "policy-detail-tab"
-            }
-            key={section.id}
-            onClick={() => setActiveRuleSection(section.id)}
-            role="tab"
-            type="button"
-          >
-            {section.label}
-          </button>
-        ))}
-      </div>
       <div className="policy-grid" key={activeProfile.id}>
-        <section
-          className={
-            activeRuleSection === "exposure" ? "policy-card" : "hidden"
-          }
-        >
+        <section className="policy-card">
           <div className="policy-card-title">
             <Landmark aria-hidden="true" className="policy-icon" size={20} />
             <div>
@@ -251,6 +228,14 @@ export function MandateForm({ initial, version }: MandateFormProps) {
               <p>Keep any one holding in proportion.</p>
             </div>
           </div>
+          <label className="policy-toggle">
+            <input
+              defaultChecked={enabledRules.exposure}
+              name="enabledExposure"
+              type="checkbox"
+            />
+            Enable exposure limit
+          </label>
           <label className="field-label">
             Maximum position (%)
             <input
@@ -265,9 +250,7 @@ export function MandateForm({ initial, version }: MandateFormProps) {
             />
           </label>
         </section>
-        <section
-          className={activeRuleSection === "cash" ? "policy-card" : "hidden"}
-        >
+        <section className="policy-card">
           <div className="policy-card-title">
             <WalletCards aria-hidden="true" className="policy-icon" size={20} />
             <div>
@@ -275,6 +258,14 @@ export function MandateForm({ initial, version }: MandateFormProps) {
               <p>Preserve cash after a purchase.</p>
             </div>
           </div>
+          <label className="policy-toggle">
+            <input
+              defaultChecked={enabledRules.cash}
+              name="enabledCash"
+              type="checkbox"
+            />
+            Enable cash reserve
+          </label>
           <label className="field-label">
             Minimum cash reserve (%)
             <input
@@ -289,9 +280,7 @@ export function MandateForm({ initial, version }: MandateFormProps) {
             />
           </label>
         </section>
-        <section
-          className={activeRuleSection === "order" ? "policy-card" : "hidden"}
-        >
+        <section className="policy-card">
           <div className="policy-card-title">
             <ShieldCheck aria-hidden="true" className="policy-icon" size={20} />
             <div>
@@ -299,6 +288,14 @@ export function MandateForm({ initial, version }: MandateFormProps) {
               <p>Limit the size and direction of a trade.</p>
             </div>
           </div>
+          <label className="policy-toggle">
+            <input
+              defaultChecked={enabledRules.order}
+              name="enabledOrder"
+              type="checkbox"
+            />
+            Enable order boundaries
+          </label>
           <label className="field-label">
             Maximum order notional (USD)
             <input
@@ -333,11 +330,7 @@ export function MandateForm({ initial, version }: MandateFormProps) {
             </div>
           </fieldset>
         </section>
-        <section
-          className={
-            activeRuleSection === "restricted" ? "policy-card" : "hidden"
-          }
-        >
+        <section className="policy-card">
           <div className="policy-card-title">
             <Ban aria-hidden="true" className="policy-icon" size={20} />
             <div>
@@ -345,6 +338,14 @@ export function MandateForm({ initial, version }: MandateFormProps) {
               <p>Always block the tickers you name.</p>
             </div>
           </div>
+          <label className="policy-toggle">
+            <input
+              defaultChecked={enabledRules.restricted}
+              name="enabledRestricted"
+              type="checkbox"
+            />
+            Enable restricted symbols
+          </label>
           <label className="field-label">
             Excluded tickers
             <input
