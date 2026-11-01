@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Ban, Landmark, Plus, ShieldCheck, WalletCards } from "lucide-react";
+import {
+  Ban,
+  Landmark,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  WalletCards,
+} from "lucide-react";
 
 import type { Mandate } from "@/domain/types";
 
@@ -58,6 +65,30 @@ export function MandateForm({ initial, version }: MandateFormProps) {
       },
     ]);
     setActiveProfileId(id);
+    setStatus("idle");
+  }
+
+  function deleteActiveProfile() {
+    if (profiles.length === 1) return;
+    if (!window.confirm(`Delete the “${activeProfile.name}” policy profile?`)) {
+      return;
+    }
+
+    const activeIndex = profiles.findIndex(
+      (profile) => profile.id === activeProfileId,
+    );
+    const updatedProfiles = profiles.filter(
+      (profile) => profile.id !== activeProfileId,
+    );
+    const nextProfile =
+      updatedProfiles[Math.max(0, activeIndex - 1)] ?? updatedProfiles[0]!;
+
+    setProfiles(updatedProfiles);
+    setActiveProfileId(nextProfile.id);
+    window.localStorage.setItem(
+      "bounds-policy-profiles",
+      JSON.stringify(updatedProfiles),
+    );
     setStatus("idle");
   }
 
@@ -144,14 +175,26 @@ export function MandateForm({ initial, version }: MandateFormProps) {
             </button>
           ))}
         </div>
-        <button
-          className="button-secondary gap-2"
-          onClick={addProfile}
-          type="button"
-        >
-          <Plus size={16} />
-          New profile
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            className="button-secondary gap-2"
+            onClick={addProfile}
+            type="button"
+          >
+            <Plus size={16} />
+            New profile
+          </button>
+          <button
+            aria-label={`Delete ${activeProfile.name} policy profile`}
+            className="button-secondary gap-2 border-rose-200 text-rose-700 hover:border-rose-300 hover:bg-rose-50"
+            disabled={profiles.length === 1}
+            onClick={deleteActiveProfile}
+            type="button"
+          >
+            <Trash2 aria-hidden="true" size={16} />
+            Delete profile
+          </button>
+        </div>
       </div>
       <label className="field-label max-w-sm">
         Profile name
