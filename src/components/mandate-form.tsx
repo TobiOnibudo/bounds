@@ -375,11 +375,14 @@ export function MandateForm({ initial, version }: MandateFormProps) {
                 : "No mandate saved yet."}
         </p>
       </div>
-      <p className="policy-footnote">
-        Configure exposure, cash, order-size, and restricted-symbol guardrails.
-        Every enabled guardrail is checked independently, and decisions retain
-        the exact guardrails used for their evaluation.
-      </p>
+      <details className="policy-footnote">
+        <summary>How policy guardrails work</summary>
+        <p>
+          Configure exposure, cash, order-size, and restricted-symbol
+          guardrails. Every enabled guardrail is checked independently, and
+          decisions retain the exact guardrails used for their evaluation.
+        </p>
+      </details>
 
       {confirmingDeletion ? (
         <div
