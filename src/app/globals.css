@@ -92,6 +92,28 @@ section {
 
   .portfolio-sidebar {
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #94a3b8 transparent;
+  }
+
+  .portfolio-sidebar::-webkit-scrollbar {
+    width: 0.55rem;
+  }
+
+  .portfolio-sidebar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .portfolio-sidebar::-webkit-scrollbar-thumb {
+    border: 0.16rem solid transparent;
+    border-radius: 999px;
+    background: #94a3b8;
+    background-clip: padding-box;
+  }
+
+  .portfolio-sidebar::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+    background-clip: padding-box;
   }
 }
 
