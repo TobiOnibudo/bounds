@@ -18,7 +18,7 @@ export default async function MandatePage() {
   return (
     <>
       <AppHeader active="Mandate" />
-      <main className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
+      <main className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
         <section className="boundary-panel boundary-accent">
           <h1 className="page-heading">Your trade guardrails</h1>
           <MandateForm

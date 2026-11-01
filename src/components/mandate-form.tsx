@@ -149,7 +149,7 @@ export function MandateForm({ initial, version }: MandateFormProps) {
   }
 
   return (
-    <form action={submit} className="mt-5 space-y-3" noValidate>
+    <form action={submit} className="mt-3 space-y-2">
       <div className="profile-bar">
         <div
           className="profile-tabs"

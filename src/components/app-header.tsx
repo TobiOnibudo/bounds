@@ -13,9 +13,9 @@ const navigation = [
 export function AppHeader({ active }: { active?: string }) {
   return (
     <header className="border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex min-h-16 max-w-[1440px] items-center gap-4 px-5 sm:min-h-18 sm:gap-8 sm:px-8">
+      <div className="mx-auto flex min-h-12 max-w-[1440px] items-center gap-3 px-4 sm:min-h-14 sm:gap-5 sm:px-6">
         <Link
-          className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl"
+          className="font-serif text-xl font-semibold tracking-tight sm:text-2xl"
           href="/"
         >
           {PRODUCT.name}
@@ -27,7 +27,7 @@ export function AppHeader({ active }: { active?: string }) {
           {navigation.map(([label, href]) => (
             <Link
               aria-current={active === label ? "page" : undefined}
-              className={`flex items-center border-b-2 px-5 text-sm font-medium transition-colors ${
+              className={`flex items-center border-b-2 px-3 text-sm font-medium transition-colors ${
                 active === label
                   ? "border-emerald-800 text-slate-950"
                   : "border-transparent text-slate-600 hover:text-slate-950"
@@ -54,12 +54,12 @@ export function AppHeader({ active }: { active?: string }) {
       </div>
       <nav
         aria-label="Mobile primary"
-        className="flex border-t border-slate-100 px-5 sm:px-8 md:hidden"
+        className="flex border-t border-slate-100 px-4 sm:px-6 md:hidden"
       >
         {navigation.slice(0, 3).map(([label, href]) => (
           <Link
             aria-current={active === label ? "page" : undefined}
-            className={`flex-1 border-b-2 py-3 text-center text-xs font-semibold transition-colors ${
+            className={`flex-1 border-b-2 py-2 text-center text-xs font-semibold transition-colors ${
               active === label
                 ? "border-emerald-800 text-emerald-900"
                 : "border-transparent text-slate-500"
