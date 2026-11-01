@@ -24,3 +24,5 @@ Thumbs.db
 # local agent metadata is not application source
 .agents/
 
+
+.vercel
