@@ -26,6 +26,7 @@ export function toMandate(input: MandateInput): Mandate {
     maxOrderNotionalCents: dollarsToCents(input.maxOrderNotional),
     excludedTickers: normalizeTickers(input.excludedTickers),
     allowedActions: [...new Set(input.allowedActions)],
+    enabledRules: input.enabledRules,
   };
 }
 

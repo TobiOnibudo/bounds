@@ -20,6 +20,12 @@ export interface Mandate {
   maxOrderNotionalCents: number;
   excludedTickers: string[];
   allowedActions: TradeAction[];
+  enabledRules?: {
+    exposure: boolean;
+    cash: boolean;
+    order: boolean;
+    restricted: boolean;
+  };
 }
 
 export interface ComputedTrade {

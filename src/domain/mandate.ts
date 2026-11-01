@@ -9,6 +9,14 @@ export const MandateInputSchema = z.object({
     .array(z.enum(["buy", "sell"]))
     .min(1)
     .default(["buy", "sell"]),
+  enabledRules: z
+    .object({
+      exposure: z.boolean().default(true),
+      cash: z.boolean().default(true),
+      order: z.boolean().default(true),
+      restricted: z.boolean().default(true),
+    })
+    .default({ exposure: true, cash: true, order: true, restricted: true }),
 });
 
 export type MandateInput = z.infer<typeof MandateInputSchema>;

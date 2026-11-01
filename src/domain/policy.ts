@@ -54,6 +54,18 @@ function skipped(id: PolicyCheckId): PolicyCheck {
   return check(id, true, "Not applicable because no trade was proposed.");
 }
 
+function optionalCheck(
+  id: PolicyCheckId,
+  enabled: boolean,
+  passed: boolean,
+  success: string,
+  failure: string,
+): PolicyCheck {
+  return enabled
+    ? check(id, passed, passed ? success : failure)
+    : check(id, true, "Disabled in this policy.");
+}
+
 export function computeTrade(
   proposal: Proposal,
   snapshot: PortfolioSnapshot,
@@ -98,6 +110,12 @@ export function evaluatePolicy(input: PolicyInput): PolicyResult {
     ageMs >= 0 &&
     ageMs <= freshnessMinutes * 60_000;
   const dataComplete = summary !== null && (!isTrade || trade !== null);
+  const enabledRules = mandate.enabledRules ?? {
+    exposure: true,
+    cash: true,
+    order: true,
+    restricted: true,
+  };
 
   if (!isTrade) {
     const checks = POLICY_CHECK_IDS.map((id) =>
@@ -161,19 +179,19 @@ export function evaluatePolicy(input: PolicyInput): PolicyResult {
       .greaterThanOrEqualTo(mandate.minCashReservePct);
 
   const checks: PolicyCheck[] = [
-    check(
+    optionalCheck(
       "action_permitted",
+      enabledRules.order,
       actionPermitted,
-      actionPermitted
-        ? "Action is permitted."
-        : "Action is not permitted by the mandate.",
+      "Action is permitted.",
+      "Action is not permitted by the mandate.",
     ),
-    check(
+    optionalCheck(
       "ticker_not_excluded",
+      enabledRules.restricted,
       tickerAllowed,
-      tickerAllowed
-        ? "Ticker is not excluded."
-        : "Ticker is excluded or missing.",
+      "Ticker is not excluded.",
+      "Ticker is excluded or missing.",
     ),
     check(
       "instrument_known",
@@ -182,40 +200,40 @@ export function evaluatePolicy(input: PolicyInput): PolicyResult {
         ? "Instrument is known."
         : "Instrument could not be resolved.",
     ),
-    check(
+    optionalCheck(
       "order_size",
+      enabledRules.order,
       orderSize,
-      orderSize
-        ? "Order is within the notional limit."
-        : "Order exceeds the notional limit or could not be computed.",
+      "Order is within the notional limit.",
+      "Order exceeds the notional limit or could not be computed.",
     ),
-    check(
+    optionalCheck(
       "sufficient_cash",
+      enabledRules.order,
       sufficientCash,
-      sufficientCash
-        ? "Available cash is sufficient."
-        : "Available cash is insufficient.",
+      "Available cash is sufficient.",
+      "Available cash is insufficient.",
     ),
-    check(
+    optionalCheck(
       "sufficient_shares",
+      enabledRules.order,
       sufficientShares,
-      sufficientShares
-        ? "Held quantity is sufficient."
-        : "Held quantity is insufficient.",
+      "Held quantity is sufficient.",
+      "Held quantity is insufficient.",
     ),
-    check(
+    optionalCheck(
       "position_cap",
+      enabledRules.exposure,
       positionCap,
-      positionCap
-        ? "Post-trade position is within the cap."
-        : "Post-trade position exceeds the cap or could not be computed.",
+      "Post-trade position is within the cap.",
+      "Post-trade position exceeds the cap or could not be computed.",
     ),
-    check(
+    optionalCheck(
       "cash_reserve",
+      enabledRules.cash,
       cashReserve,
-      cashReserve
-        ? "Post-trade cash reserve is sufficient."
-        : "Post-trade cash reserve is too low or could not be computed.",
+      "Post-trade cash reserve is sufficient.",
+      "Post-trade cash reserve is too low or could not be computed.",
     ),
     check(
       "data_freshness",

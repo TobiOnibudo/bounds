@@ -71,6 +71,25 @@ describe("policy engine", () => {
     expect(failed(result, "ticker_not_excluded")).toBe(true);
   });
 
+  it("records disabled optional guardrails without blocking a trade", () => {
+    const result = run({
+      mandate: {
+        ...mandate,
+        enabledRules: {
+          exposure: true,
+          cash: true,
+          order: true,
+          restricted: false,
+        },
+        excludedTickers: ["AAPL"],
+      },
+    });
+    expect(result.outcome).toBe("allowed");
+    expect(
+      result.checks.find((item) => item.id === "ticker_not_excluded"),
+    ).toMatchObject({ passed: true, detail: "Disabled in this policy." });
+  });
+
   it("blocks unresolved sell instruments", () => {
     const result = run({
       proposal: { ...proposal, action: "sell", ticker: "MSFT" },
