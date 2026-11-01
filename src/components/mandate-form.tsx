@@ -135,7 +135,7 @@ export function MandateForm({ initial, version }: MandateFormProps) {
   }
 
   return (
-    <form action={submit} className="mt-8 space-y-7">
+    <form action={submit} className="mt-5 space-y-3">
       <div className="policy-intro">
         <ShieldCheck
           aria-hidden="true"
@@ -315,7 +315,7 @@ export function MandateForm({ initial, version }: MandateFormProps) {
         </section>
       </div>
 
-      <div className="flex flex-wrap items-center gap-4 border-t border-slate-200 pt-6">
+      <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-4">
         <button
           className="button-primary"
           disabled={status === "saving"}
