@@ -1,20 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DemoCheck } from "@/components/demo-check";
+import { ArrowLeft, SquareDashedBottom } from "lucide-react";
+import { DemoWorkspace } from "@/components/home-view";
 import { PRODUCT, pageTitle } from "@/lib/config";
+import "../public-layout.css";
 
 export const metadata: Metadata = { title: pageTitle("Interactive demo") };
 export default function DemoPage() {
   return (
-    <main className="demo-page">
+    <main className="demo-page public-demo">
       <header className="demo-header">
         <Link
-          className="font-serif text-2xl font-semibold tracking-tight"
+          className="flex items-center gap-2.5 font-serif text-2xl font-semibold tracking-tight"
           href="/"
         >
+          <SquareDashedBottom
+            aria-hidden="true"
+            className="size-7 text-emerald-800"
+          />
           {PRODUCT.name}
         </Link>
         <Link className="button-secondary" href="/">
+          <ArrowLeft aria-hidden="true" size={16} />
           Back home
         </Link>
       </header>
@@ -25,13 +32,7 @@ export default function DemoPage() {
           illustrative and never places an order.
         </p>
       </section>
-      <DemoCheck />
-      <section className="demo-flow" aria-label="How it works">
-        <span>Your exact trade</span>
-        <span>Deterministic guardrails</span>
-        <span>Accepted or blocked</span>
-        <span>Immutable record</span>
-      </section>
+      <DemoWorkspace />
     </main>
   );
 }

@@ -31,7 +31,13 @@ export function DemoCheck() {
   }
   return (
     <div className="demo-console">
-      <form action={submit} className="demo-form">
+      <form
+        className="demo-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit(new FormData(event.currentTarget));
+        }}
+      >
         <label className="field-label">
           Action
           <select className="field-input" name="action">
@@ -55,6 +61,7 @@ export function DemoCheck() {
             defaultValue="2"
             min="0.01"
             name="shares"
+            required
             step="0.01"
             type="number"
           />
@@ -66,6 +73,7 @@ export function DemoCheck() {
             defaultValue="175"
             min="0.01"
             name="price"
+            required
             step="0.01"
             type="number"
           />
