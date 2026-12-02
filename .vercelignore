@@ -1,0 +1,9 @@
+.env*
+.git/
+.agents/
+.codex/
+docs/
+output/
+tmp/
+*.py
+README.md
