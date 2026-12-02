@@ -2,6 +2,7 @@
 
 import { CheckCircle2, ShieldX } from "lucide-react";
 import { useState } from "react";
+import { TradeActionSelect } from "@/components/trade-action-select";
 
 export function DemoCheck() {
   const [result, setResult] = useState<null | {
@@ -38,13 +39,7 @@ export function DemoCheck() {
           submit(new FormData(event.currentTarget));
         }}
       >
-        <label className="field-label">
-          Action
-          <select className="field-input" name="action">
-            <option>Buy</option>
-            <option>Sell</option>
-          </select>
-        </label>
+        <TradeActionSelect />
         <label className="field-label">
           Ticker
           <input

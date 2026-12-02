@@ -3,6 +3,7 @@
 import { CheckCircle2, ShieldX, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { TradeActionSelect } from "@/components/trade-action-select";
 
 type ReviewResult = {
   decisionId: string;
@@ -86,13 +87,7 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
         </div>
         {isTradeReview ? (
           <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-            <label className="field-label">
-              Action
-              <select className="field-input" name="action" required>
-                <option value="buy">Buy</option>
-                <option value="sell">Sell</option>
-              </select>
-            </label>
+            <TradeActionSelect disabled={submitting} />
             <label className="field-label">
               Ticker
               <input

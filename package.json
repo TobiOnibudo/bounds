@@ -30,6 +30,7 @@
   "dependencies": {
     "@neondatabase/serverless": "^1.0.0",
     "@radix-ui/react-alert-dialog": "^1.2.1",
+    "@radix-ui/react-select": "^2.4.1",
     "decimal.js": "^10.6.0",
     "drizzle-orm": "^0.44.0",
     "iron-session": "^8.0.0",
