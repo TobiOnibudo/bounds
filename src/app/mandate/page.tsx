@@ -16,9 +16,9 @@ export default async function MandatePage() {
   const mandate = await getActiveMandate(session.auth.userId);
 
   return (
-    <>
-      <AppHeader active="Mandate" />
-      <main className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+    <div className="app-shell">
+      <AppHeader active="Rules" />
+      <main className="workspace-page rules-workspace">
         <section className="boundary-panel boundary-accent">
           <h1 className="page-heading">Your trade guardrails</h1>
           <MandateForm
@@ -27,6 +27,6 @@ export default async function MandatePage() {
           />
         </section>
       </main>
-    </>
+    </div>
   );
 }

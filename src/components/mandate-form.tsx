@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import {
   Ban,
   Landmark,
@@ -41,6 +43,8 @@ export function MandateForm({ initial, version }: MandateFormProps) {
   );
   const [savedVersion, setSavedVersion] = useState(version);
   const [confirmingDeletion, setConfirmingDeletion] = useState(false);
+  const deleteProfileButton = useRef<HTMLButtonElement>(null);
+  const [ruleView, setRuleView] = useState(0);
   const activeProfile =
     profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0]!;
   const enabledRules = activeProfile.config.enabledRules ?? defaultEnabledRules;
@@ -101,81 +105,85 @@ export function MandateForm({ initial, version }: MandateFormProps) {
 
   async function submit(formData: FormData) {
     setStatus("saving");
-    const config: Mandate = {
-      maxPositionPct: Number(formData.get("maxPositionPct")),
-      minCashReservePct: Number(formData.get("minCashReservePct")),
-      maxOrderNotionalCents: Math.round(
-        Number(formData.get("maxOrderNotional")) * 100,
-      ),
-      excludedTickers: String(formData.get("excludedTickers") ?? "")
-        .split(",")
-        .map((ticker) => ticker.trim().toUpperCase())
-        .filter(Boolean),
-      allowedActions: formData.getAll(
-        "allowedActions",
-      ) as Mandate["allowedActions"],
-      enabledRules: {
-        exposure: formData.get("enabledExposure") === "on",
-        cash: formData.get("enabledCash") === "on",
-        order: formData.get("enabledOrder") === "on",
-        restricted: formData.get("enabledRestricted") === "on",
-      },
-    };
-    const updatedProfiles = profiles.map((profile) =>
-      profile.id === activeProfileId
-        ? { ...profile, name: String(formData.get("profileName")), config }
-        : profile,
-    );
-    setProfiles(updatedProfiles);
-    window.localStorage.setItem(
-      "bounds-policy-profiles",
-      JSON.stringify(updatedProfiles),
-    );
-    const response = await fetch("/api/mandate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...config,
-        maxOrderNotional: config.maxOrderNotionalCents / 100,
-      }),
-    });
-    if (!response.ok) {
+    try {
+      const config: Mandate = {
+        maxPositionPct: Number(formData.get("maxPositionPct")),
+        minCashReservePct: Number(formData.get("minCashReservePct")),
+        maxOrderNotionalCents: Math.round(
+          Number(formData.get("maxOrderNotional")) * 100,
+        ),
+        excludedTickers: String(formData.get("excludedTickers") ?? "")
+          .split(",")
+          .map((ticker) => ticker.trim().toUpperCase())
+          .filter(Boolean),
+        allowedActions: formData.getAll(
+          "allowedActions",
+        ) as Mandate["allowedActions"],
+        enabledRules: {
+          exposure: formData.get("enabledExposure") === "on",
+          cash: formData.get("enabledCash") === "on",
+          order: formData.get("enabledOrder") === "on",
+          restricted: formData.get("enabledRestricted") === "on",
+        },
+      };
+      const updatedProfiles = profiles.map((profile) =>
+        profile.id === activeProfileId
+          ? { ...profile, name: String(formData.get("profileName")), config }
+          : profile,
+      );
+      setProfiles(updatedProfiles);
+      window.localStorage.setItem(
+        "bounds-policy-profiles",
+        JSON.stringify(updatedProfiles),
+      );
+      const response = await fetch("/api/mandate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...config,
+          maxOrderNotional: config.maxOrderNotionalCents / 100,
+        }),
+      });
+      if (!response.ok) {
+        setStatus("error");
+        return;
+      }
+      const body = (await response.json()) as { version: number };
+      setSavedVersion(body.version);
+      setStatus("saved");
+    } catch {
       setStatus("error");
-      return;
     }
-    const body = (await response.json()) as { version: number };
-    setSavedVersion(body.version);
-    setStatus("saved");
   }
 
   return (
-    <form action={submit} className="mt-3 space-y-2">
+    <form
+      action={submit}
+      className="mandate-form mt-3 space-y-2"
+      onInvalidCapture={(event) => {
+        const card = (event.target as HTMLElement).closest(".policy-card");
+        if (card?.parentElement) {
+          const index = Array.from(card.parentElement.children).indexOf(card);
+          flushSync(() => setRuleView(index));
+        }
+      }}
+    >
       <div className="profile-bar">
-        <div
-          className="profile-tabs"
-          role="tablist"
+        <select
+          className="field-input profile-select"
           aria-label="Policy profiles"
+          value={activeProfileId}
+          onChange={(event) => {
+            setActiveProfileId(event.target.value);
+            setStatus("idle");
+          }}
         >
           {profiles.map((profile) => (
-            <button
-              aria-selected={profile.id === activeProfileId}
-              className={
-                profile.id === activeProfileId
-                  ? "profile-tab is-active"
-                  : "profile-tab"
-              }
-              key={profile.id}
-              onClick={() => {
-                setActiveProfileId(profile.id);
-                setStatus("idle");
-              }}
-              role="tab"
-              type="button"
-            >
+            <option key={profile.id} value={profile.id}>
               {profile.name}
-            </button>
+            </option>
           ))}
-        </div>
+        </select>
         <div className="flex flex-wrap gap-3">
           <button
             className="button-secondary gap-2"
@@ -189,6 +197,7 @@ export function MandateForm({ initial, version }: MandateFormProps) {
             aria-label={`Delete ${activeProfile.name} policy profile`}
             className="button-secondary gap-2 border-rose-200 text-rose-700 hover:border-rose-300 hover:bg-rose-50"
             disabled={profiles.length === 1}
+            ref={deleteProfileButton}
             onClick={() => setConfirmingDeletion(true)}
             type="button"
           >
@@ -202,12 +211,29 @@ export function MandateForm({ initial, version }: MandateFormProps) {
         <input
           className="field-input"
           defaultValue={activeProfile.name}
+          id="policy-profile-name"
           key={`name-${activeProfile.id}`}
           name="profileName"
           required
         />
       </label>
-      <div className="policy-grid" key={activeProfile.id}>
+      <div
+        className="section-switch rule-view-switch"
+        role="group"
+        aria-label="Rule category"
+      >
+        {["Exposure", "Cash", "Orders", "Symbols"].map((label, index) => (
+          <button
+            type="button"
+            key={label}
+            aria-pressed={ruleView === index}
+            onClick={() => setRuleView(index)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="policy-grid" key={activeProfile.id} data-view={ruleView}>
         <section className="policy-card">
           <div className="policy-card-title">
             <Landmark aria-hidden="true" className="policy-icon" size={20} />
@@ -384,39 +410,51 @@ export function MandateForm({ initial, version }: MandateFormProps) {
         </p>
       </details>
 
-      {confirmingDeletion ? (
-        <div
-          aria-labelledby="delete-profile-title"
-          aria-modal="true"
-          className="profile-modal-backdrop"
-          role="dialog"
-        >
-          <section className="profile-modal">
-            <p className="profile-modal-eyebrow">Delete policy profile</p>
-            <h2 id="delete-profile-title">Delete “{activeProfile.name}”?</h2>
-            <p>
-              This removes the profile from this browser. Your saved mandate and
-              past decision records will remain unchanged.
-            </p>
+      <AlertDialog.Root
+        open={confirmingDeletion}
+        onOpenChange={setConfirmingDeletion}
+      >
+        <AlertDialog.Portal>
+          <AlertDialog.Overlay className="profile-modal-backdrop" />
+          <AlertDialog.Content
+            className="profile-modal"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              if (deleteProfileButton.current?.disabled) {
+                document.getElementById("policy-profile-name")?.focus();
+              } else {
+                deleteProfileButton.current?.focus();
+              }
+            }}
+          >
+            <AlertDialog.Title asChild>
+              <h2>Delete “{activeProfile.name}”?</h2>
+            </AlertDialog.Title>
+            <AlertDialog.Description asChild>
+              <p>
+                This removes the profile from this browser. Your saved mandate
+                and past decision records will remain unchanged.
+              </p>
+            </AlertDialog.Description>
             <div className="profile-modal-actions">
-              <button
-                className="button-secondary"
-                onClick={() => setConfirmingDeletion(false)}
-                type="button"
-              >
-                Keep profile
-              </button>
-              <button
-                className="button-danger"
-                onClick={deleteActiveProfile}
-                type="button"
-              >
-                Delete profile
-              </button>
+              <AlertDialog.Cancel asChild>
+                <button className="button-secondary" type="button">
+                  Keep profile
+                </button>
+              </AlertDialog.Cancel>
+              <AlertDialog.Action asChild>
+                <button
+                  className="button-danger"
+                  onClick={deleteActiveProfile}
+                  type="button"
+                >
+                  Delete profile
+                </button>
+              </AlertDialog.Action>
             </div>
-          </section>
-        </div>
-      ) : null}
+          </AlertDialog.Content>
+        </AlertDialog.Portal>
+      </AlertDialog.Root>
     </form>
   );
 }

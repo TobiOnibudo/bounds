@@ -13,9 +13,9 @@ export default async function SettingsPage() {
   if (!session.auth) redirect("/?auth_error=sign_in_required");
 
   return (
-    <>
-      <AppHeader />
-      <main className="mx-auto max-w-3xl px-5 py-12 sm:px-8">
+    <div className="app-shell">
+      <AppHeader active="Settings" />
+      <main className="workspace-page settings-workspace">
         <section className="boundary-panel border-rose-200">
           <h1 className="page-heading">Delete my data</h1>
           <p className="mt-5 leading-7 text-slate-700">
@@ -38,6 +38,6 @@ export default async function SettingsPage() {
           </form>
         </section>
       </main>
-    </>
+    </div>
   );
 }

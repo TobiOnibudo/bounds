@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { AppHeader } from "@/components/app-header";
@@ -22,22 +22,20 @@ export default async function DecisionPage({
   if (!decision) notFound();
 
   return (
-    <>
+    <div className="app-shell">
       <AppHeader active="Decisions" />
-      <main className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
-        <div className="mt-6">
-          <DecisionSummary
-            checks={decision.checks}
-            outcome={decision.outcome}
-            proposal={decision.proposal}
-            simulation={decision.simulation}
-          />
-        </div>
-        <p className="mt-5 text-xs text-slate-500">
+      <main className="workspace-page grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-2">
+        <DecisionSummary
+          checks={decision.checks}
+          outcome={decision.outcome}
+          proposal={decision.proposal}
+          simulation={decision.simulation}
+        />
+        <p className="text-[10px] leading-4 text-slate-500">
           Mandate version {decision.mandateVersion} ·{" "}
           {decision.createdAt.toLocaleString("en-CA")}
         </p>
       </main>
-    </>
+    </div>
   );
 }

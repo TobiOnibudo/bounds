@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AppHeader } from "@/components/app-header";
+import { PagedTable } from "@/components/workspace-controls";
 import { pageTitle } from "@/lib/config";
 import { listDecisions } from "@/server/db/decisions";
 import { getSession } from "@/server/session";
@@ -16,48 +17,39 @@ export default async function DecisionsPage() {
   const records = await listDecisions(session.auth.userId);
 
   return (
-    <>
+    <div className="app-shell">
       <AppHeader active="Decisions" />
-      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
+      <main className="workspace-page history-workspace">
         <h1 className="page-heading">Decision history</h1>
         <p className="mt-3 max-w-2xl leading-7 text-slate-600">
           Newest first. Records are insert-only and retain the snapshot, mandate
           version, proposal, and checks used at the time.
         </p>
-        <section className="boundary-panel mt-8 overflow-x-auto">
+        <section className="boundary-panel mt-4">
           {records.length ? (
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Time</th>
-                  <th>Action</th>
-                  <th>Ticker</th>
-                  <th>Outcome</th>
+            <PagedTable
+              label="Decision history"
+              headings={["Time", "Action", "Ticker", "Outcome"]}
+              rows={records.map((record) => (
+                <tr key={record.id}>
+                  <td>
+                    <Link
+                      className="font-medium text-emerald-900"
+                      href={`/decisions/${record.id}`}
+                    >
+                      {record.createdAt.toLocaleString("en-CA")}
+                    </Link>
+                  </td>
+                  <td className="capitalize">{record.proposal.action}</td>
+                  <td>
+                    {record.proposal.ticker && record.proposal.ticker !== "null"
+                      ? record.proposal.ticker
+                      : "—"}
+                  </td>
+                  <td className="capitalize">{record.outcome}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {records.map((record) => (
-                  <tr key={record.id}>
-                    <td>
-                      <Link
-                        className="font-medium text-emerald-900"
-                        href={`/decisions/${record.id}`}
-                      >
-                        {record.createdAt.toLocaleString("en-CA")}
-                      </Link>
-                    </td>
-                    <td className="capitalize">{record.proposal.action}</td>
-                    <td>
-                      {record.proposal.ticker &&
-                      record.proposal.ticker !== "null"
-                        ? record.proposal.ticker
-                        : "—"}
-                    </td>
-                    <td className="capitalize">{record.outcome}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+              ))}
+            />
           ) : (
             <div className="py-14 text-center">
               <h2 className="section-heading">No decisions yet</h2>
@@ -68,6 +60,6 @@ export default async function DecisionsPage() {
           )}
         </section>
       </main>
-    </>
+    </div>
   );
 }

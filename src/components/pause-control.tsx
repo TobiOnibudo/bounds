@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Pause, Play } from "lucide-react";
 
 export function PauseControl() {
   const [paused, setPaused] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -22,16 +24,23 @@ export function PauseControl() {
   async function toggle() {
     if (paused === null) return;
     setSaving(true);
+    setError(false);
     const next = !paused;
-    const response = await fetch("/api/agent/pause", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ paused: next }),
-    });
-    if (response.ok) {
-      setPaused(next);
-      window.location.reload();
-    } else {
+    try {
+      const response = await fetch("/api/agent/pause", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paused: next }),
+      });
+      if (response.ok) {
+        setPaused(next);
+        window.location.reload();
+      } else {
+        setError(true);
+      }
+    } catch {
+      setError(true);
+    } finally {
       setSaving(false);
     }
   }
@@ -39,19 +48,27 @@ export function PauseControl() {
   return (
     <button
       aria-pressed={paused ?? false}
-      className={`button-secondary hidden gap-2 sm:inline-flex ${
+      aria-label={paused ? "Resume agent" : "Pause agent"}
+      title={error ? "Update failed. Try again." : undefined}
+      className={`button-secondary pause-control gap-2 ${
         paused ? "border-amber-400 bg-amber-50 text-amber-950" : ""
       }`}
       disabled={saving || paused === null}
       onClick={toggle}
       type="button"
     >
-      <span aria-hidden="true">{paused ? "▶" : "Ⅱ"}</span>
-      {paused === null
-        ? "Agent status"
-        : paused
-          ? "Resume agent"
-          : "Pause agent"}
+      {paused ? (
+        <Play aria-hidden="true" size={15} />
+      ) : (
+        <Pause aria-hidden="true" size={15} />
+      )}
+      <span className="pause-label">
+        {paused === null
+          ? "Agent status"
+          : paused
+            ? "Resume agent"
+            : "Pause agent"}
+      </span>
     </button>
   );
 }

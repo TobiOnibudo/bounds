@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
+import { PagedTable } from "@/components/workspace-controls";
 
 import { positionValueCents, summarizePortfolio } from "@/domain/portfolio";
 import type { PortfolioSnapshot } from "@/domain/types";
@@ -35,6 +39,7 @@ export function PortfolioView({
 }) {
   const summary = summarizePortfolio(snapshot);
   const allocations = summary?.allocations ?? [];
+  const [view, setView] = useState("holdings");
 
   return (
     <>
@@ -44,7 +49,27 @@ export function PortfolioView({
           is shown and is not presented as current.
         </p>
       ) : null}
-      <div className="dashboard-grid portfolio-dashboard">
+      <div
+        className="section-switch portfolio-view-switch"
+        role="group"
+        aria-label="Portfolio workspace"
+      >
+        <button
+          type="button"
+          aria-pressed={view === "holdings"}
+          onClick={() => setView("holdings")}
+        >
+          Holdings
+        </button>
+        <button
+          type="button"
+          aria-pressed={view === "review"}
+          onClick={() => setView("review")}
+        >
+          Review a trade
+        </button>
+      </div>
+      <div className="dashboard-grid portfolio-dashboard" data-view={view}>
         <section className="boundary-panel portfolio-primary lg:col-span-8">
           <div className="portfolio-header flex flex-wrap items-start justify-between gap-5">
             <div>
@@ -65,7 +90,7 @@ export function PortfolioView({
             </div>
           </div>
 
-          <div className="portfolio-overview mt-7 grid gap-5 sm:grid-cols-2">
+          <div className="portfolio-overview mt-4 grid grid-cols-2 gap-3">
             <div>
               <p className="data-label">Total portfolio value</p>
               <p className="data-value">
@@ -78,7 +103,7 @@ export function PortfolioView({
             </div>
           </div>
 
-          <div className="mt-8">
+          <div className="portfolio-allocation mt-4">
             <h2 className="section-heading">Allocation snapshot</h2>
             {summary ? (
               <>
@@ -97,16 +122,6 @@ export function PortfolioView({
                     />
                   ))}
                 </div>
-                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
-                  {allocations.map((allocation) => (
-                    <span key={allocation.ticker}>
-                      <b className="font-medium text-slate-950">
-                        {allocation.ticker}
-                      </b>{" "}
-                      {(allocation.weightBps / 100).toFixed(1)}%
-                    </span>
-                  ))}
-                </div>
               </>
             ) : (
               <p className="mt-3 text-sm text-slate-600">
@@ -116,66 +131,47 @@ export function PortfolioView({
             )}
           </div>
 
-          <div className="portfolio-positions mt-6 overflow-hidden">
-            <table className="data-table">
-              <caption className="section-heading mb-3 text-left">
-                Positions
-              </caption>
-              <thead>
-                <tr>
-                  <th>Ticker</th>
-                  <th>Shares</th>
-                  <th>Price</th>
-                  <th>Value</th>
-                  <th>Weight</th>
-                </tr>
-              </thead>
-              <tbody>
-                {snapshot.positions.map((position) => {
-                  const allocation = allocations.find(
-                    (item) => item.ticker === position.ticker,
-                  );
-                  return (
-                    <tr key={position.ticker}>
-                      <td className="font-medium text-slate-950">
-                        {position.ticker}
-                      </td>
-                      <td>{position.quantity}</td>
-                      <td>{formatMoney(position.priceCents)}</td>
-                      <td>{formatMoney(positionValueCents(position))}</td>
-                      <td>
-                        {allocation
-                          ? `${(allocation.weightBps / 100).toFixed(1)}%`
-                          : "Unavailable"}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="portfolio-positions mt-4">
+            <h2 className="section-heading mb-2">Positions</h2>
+            <PagedTable
+              label="Portfolio positions"
+              headings={["Ticker", "Shares", "Price", "Value", "Weight"]}
+              rows={snapshot.positions.map((position) => {
+                const allocation = allocations.find(
+                  (item) => item.ticker === position.ticker,
+                );
+                return (
+                  <tr key={position.ticker}>
+                    <td className="font-medium text-slate-950">
+                      {position.ticker}
+                    </td>
+                    <td>{position.quantity}</td>
+                    <td>{formatMoney(position.priceCents)}</td>
+                    <td>{formatMoney(positionValueCents(position))}</td>
+                    <td>
+                      {allocation
+                        ? `${(allocation.weightBps / 100).toFixed(1)}%`
+                        : "Unavailable"}
+                    </td>
+                  </tr>
+                );
+              })}
+            />
           </div>
         </section>
 
-        <aside className="portfolio-sidebar space-y-5 lg:col-span-4">
-          <section className="boundary-panel boundary-accent">
+        <aside className="portfolio-sidebar space-y-3 lg:col-span-4">
+          <section className="boundary-panel boundary-accent portfolio-sidebar-panel review-panel">
             <h2 className="page-heading text-[2rem]">Choose your next move</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Start with the question you have. Bounds will assess it against
-              your portfolio and rules before making a recommendation.
-            </p>
             <ReviewTradeForm paused={paused} />
             {paused ? (
               <p className="mt-3 text-sm font-medium text-amber-800">
                 Resume the agent from the header before starting a new run.
               </p>
             ) : null}
-            <p className="mt-4 text-xs leading-5 text-slate-600">
-              Only holdings, weights, cash, and your mandate are sent to
-              OpenAI—never tokens, identifiers, or account numbers.
-            </p>
           </section>
 
-          <section className="boundary-panel boundary-accent">
+          <section className="boundary-panel boundary-accent portfolio-sidebar-panel">
             <div className="flex items-center justify-between gap-4">
               <h2 className="page-heading text-[2rem]">Decision rules</h2>
               <Link
@@ -185,7 +181,7 @@ export function PortfolioView({
                 Review rules →
               </Link>
             </div>
-            <p className="mt-4 border-l-2 border-emerald-700 pl-4 text-sm leading-6 text-slate-600">
+            <p className="mt-3 border-l-2 border-emerald-700 pl-4 text-sm leading-6 text-slate-600">
               Bounds starts with sensible defaults. Adjust position caps, cash
               reserves, order size, excluded tickers, and permitted actions.
             </p>

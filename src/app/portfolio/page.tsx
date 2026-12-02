@@ -37,10 +37,10 @@ export default async function PortfolioPage({
   ]);
 
   return (
-    <>
+    <div className="app-shell">
       <AppHeader active="Portfolio" />
-      <main className="portfolio-workspace mx-auto max-w-[1440px] px-5 py-5 sm:px-8">
-        <div className="h-full">
+      <main className="workspace-page portfolio-workspace">
+        <div className="portfolio-content">
           {agentError && agentMessages[agentError] ? (
             <p className="mb-5 border-l-2 border-rose-600 bg-rose-50 px-4 py-3 text-sm text-rose-900">
               {agentMessages[agentError]}
@@ -68,6 +68,6 @@ export default async function PortfolioPage({
           )}
         </div>
       </main>
-    </>
+    </div>
   );
 }

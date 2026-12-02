@@ -1,23 +1,18 @@
+﻿"use client";
+
+import { useState } from "react";
+import { ShieldCheck, ShieldX, TriangleAlert } from "lucide-react";
+
 import type { Proposal } from "@/domain/decision";
 import type { PolicyCheck } from "@/domain/policy";
 import type { Simulation } from "@/domain/portfolio";
-import { Check, ShieldCheck, ShieldX, TriangleAlert } from "lucide-react";
+import { PagedText } from "@/components/workspace-controls";
 
 const money = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
   maximumFractionDigits: 0,
 });
-
-function EvidenceList({ items }: { items: string[] }) {
-  return (
-    <ul className="decision-list">
-      {items.map((item, index) => (
-        <li key={`${item}-${index}`}>{item}</li>
-      ))}
-    </ul>
-  );
-}
 
 function outcomeCopy(outcome: "allowed" | "blocked" | "escalate") {
   if (outcome === "allowed") {
@@ -39,7 +34,7 @@ function outcomeCopy(outcome: "allowed" | "blocked" | "escalate") {
   return {
     label: "Blocked",
     detail: "One or more guardrails rejected this trade.",
-    action: "Do not place this trade until the failed guardrails are resolved.",
+    action: "Resolve failed guardrails before placing this trade.",
     icon: ShieldX,
   };
 }
@@ -50,43 +45,26 @@ function tradeTitle(proposal: Proposal) {
   return `${proposal.action === "buy" ? "Buy" : "Sell"} ${proposal.ticker ?? ""}`;
 }
 
-function AllocationImpact({ simulation }: { simulation: Simulation }) {
+function impactText(simulation: Simulation | null) {
+  if (!simulation) return "Portfolio impact is unavailable for this decision.";
   const before = new Map(
     simulation.before.allocations.map((item) => [item.ticker, item.weightBps]),
   );
-  const changes = simulation.after.allocations
-    .map((item) => ({
-      ticker: item.ticker,
-      before: before.get(item.ticker) ?? 0,
-      after: item.weightBps,
-    }))
-    .filter((item) => item.before !== item.after)
-    .sort(
-      (a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before),
-    );
-
-  return (
-    <div className="impact-list">
-      {changes.slice(0, 4).map((item) => {
-        const difference = (item.after - item.before) / 100;
-        return (
-          <div className="impact-row" key={item.ticker}>
-            <span className="font-medium text-slate-950">{item.ticker}</span>
-            <span>
-              {(item.before / 100).toFixed(1)}%{" "}
-              <span aria-hidden="true">→</span> {(item.after / 100).toFixed(1)}%
-            </span>
-            <strong
-              className={difference > 0 ? "text-emerald-800" : "text-slate-700"}
-            >
-              {difference > 0 ? "+" : ""}
-              {difference.toFixed(1)} pts
-            </strong>
-          </div>
-        );
-      })}
-    </div>
+  const after = new Map(
+    simulation.after.allocations.map((item) => [item.ticker, item.weightBps]),
   );
+  const tickers = new Set([...before.keys(), ...after.keys()]);
+  const changes = [...tickers].map((ticker) => {
+    const oldWeight = before.get(ticker) ?? 0;
+    const newWeight = after.get(ticker) ?? 0;
+    const difference = (newWeight - oldWeight) / 100;
+    return `${ticker}: ${(oldWeight / 100).toFixed(1)}% to ${(newWeight / 100).toFixed(1)}% (${difference > 0 ? "+" : ""}${difference.toFixed(1)} points).`;
+  });
+  return [
+    "Hypothetical change if this trade is made.",
+    `Cash: ${money.format(simulation.cashBeforeCents / 100)} before; ${money.format(simulation.cashAfterCents / 100)} remaining.`,
+    ...changes,
+  ].join(" ");
 }
 
 export function DecisionSummary({
@@ -100,144 +78,116 @@ export function DecisionSummary({
   outcome: "allowed" | "blocked" | "escalate";
   simulation: Simulation | null;
 }) {
+  const [activeSection, setActiveSection] = useState(0);
   const status = outcomeCopy(outcome);
   const failedChecks = checks.filter((item) => !item.passed);
-  const suggestedAmount = proposal.suggestedNotional
-    ? money.format(proposal.suggestedNotional)
-    : null;
+  const sections = [
+    {
+      label: "Rationale",
+      title: "Why this recommendation",
+      text: `${status.detail} ${proposal.rationale}`,
+    },
+    {
+      label: "Evidence",
+      title: "What supports it",
+      text:
+        proposal.evidenceFor.join(" • ") ||
+        "No supporting evidence was recorded.",
+    },
+    {
+      label: "Cautions",
+      title: "What to keep in mind",
+      text:
+        [
+          proposal.uncertainty,
+          ...proposal.evidenceAgainst,
+          proposal.missingInfo.length
+            ? `Still needed: ${proposal.missingInfo.join(" • ")}`
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" • ") || "No cautions or missing information were recorded.",
+    },
+    {
+      label: "Alternatives",
+      title: "Alternatives considered",
+      text:
+        proposal.alternativesConsidered.join(" • ") ||
+        "No alternatives were recorded.",
+    },
+    {
+      label: "Guardrails",
+      title: "Guardrail results",
+      text: [
+        `${failedChecks.length} of ${checks.length} rules need attention.`,
+        ...checks.map(
+          (check) =>
+            `${check.id.replaceAll("_", " ")}: ${check.passed ? "Passed" : "Failed"}. ${check.detail}`,
+        ),
+      ].join(" "),
+    },
+    {
+      label: "Impact",
+      title: "Portfolio impact",
+      text: impactText(simulation),
+    },
+  ];
+  const section = sections[activeSection]!;
 
   return (
-    <div className="space-y-6">
-      <section className={`decision-hero is-${outcome}`}>
-        <div className="decision-verdict">
-          <status.icon
-            aria-hidden="true"
-            className="decision-verdict-icon"
-            size={34}
-            strokeWidth={2.1}
-          />
-          <div>
-            <p className="decision-status">Trade verdict</p>
-            <h1>{status.label}</h1>
-          </div>
+    <div className="decision-workspace grid min-h-0 grid-rows-[auto_auto_minmax(0,1fr)] gap-2">
+      <section
+        className={`decision-hero is-${outcome} !rounded-xl !p-3`}
+        aria-label="Trade verdict"
+      >
+        <div className="flex items-center gap-2.5">
+          <status.icon aria-hidden="true" className="shrink-0" size={25} />
+          <h1 className="font-serif text-2xl leading-7 font-semibold tracking-tight">
+            {status.label}
+          </h1>
+          <p className="ml-auto text-right text-xs font-semibold break-words">
+            {tradeTitle(proposal)}
+            {proposal.suggestedNotional !== null ? (
+              <span className="block font-normal">
+                {money.format(proposal.suggestedNotional)}
+              </span>
+            ) : null}
+          </p>
         </div>
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="decision-trade">{tradeTitle(proposal)}</p>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-700">
-              {status.detail}
-            </p>
-          </div>
-          {suggestedAmount ? (
-            <div className="decision-notional">
-              <span>Proposed amount</span>
-              <strong>{suggestedAmount}</strong>
-            </div>
-          ) : null}
-        </div>
-        <p className="decision-next-step">{status.action}</p>
+        <p className="mt-2 border-t border-current/15 pt-2 text-xs leading-4 font-medium">
+          {status.action}
+        </p>
       </section>
-
-      <div className="decision-layout">
-        <section className="decision-main">
-          <div>
-            <h2 className="section-heading">Why this is the recommendation</h2>
-            <p className="decision-rationale">{proposal.rationale}</p>
-          </div>
-
-          {proposal.evidenceFor.length ? (
-            <section className="decision-section">
-              <h2 className="text-base font-semibold text-slate-950">
-                What supports it
-              </h2>
-              <EvidenceList items={proposal.evidenceFor} />
-            </section>
-          ) : null}
-
-          {proposal.evidenceAgainst.length ||
-          proposal.uncertainty ||
-          proposal.missingInfo.length ? (
-            <section className="decision-section decision-caution">
-              <h2 className="text-base font-semibold text-slate-950">
-                What to keep in mind
-              </h2>
-              {proposal.uncertainty ? (
-                <p className="mt-3 text-sm leading-6 text-slate-700">
-                  {proposal.uncertainty}
-                </p>
-              ) : null}
-              {proposal.evidenceAgainst.length ? (
-                <EvidenceList items={proposal.evidenceAgainst} />
-              ) : null}
-              {proposal.missingInfo.length ? (
-                <p className="mt-4 text-sm leading-6 text-slate-600">
-                  Still needed: {proposal.missingInfo.join(" · ")}
-                </p>
-              ) : null}
-            </section>
-          ) : null}
-
-          {proposal.alternativesConsidered.length ? (
-            <section className="decision-section">
-              <h2 className="text-base font-semibold text-slate-950">
-                Alternatives considered
-              </h2>
-              <EvidenceList items={proposal.alternativesConsidered} />
-            </section>
-          ) : null}
-        </section>
-
-        <aside className="decision-aside">
-          <section className="decision-aside-panel">
-            <h2 className="text-base font-semibold text-slate-950">
-              Guardrail results
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              {failedChecks.length
-                ? `${failedChecks.length} of ${checks.length} rules need attention.`
-                : `${checks.length} rules checked. All clear.`}
-            </p>
-            {failedChecks.length ? (
-              <ul className="mt-4 space-y-3">
-                {failedChecks.map((item) => (
-                  <li className="rule-failure" key={item.id}>
-                    <strong>{item.id.replaceAll("_", " ")}</strong>
-                    <span>{item.detail}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="rule-pass">
-                <Check
-                  aria-hidden="true"
-                  className="rule-pass-icon"
-                  size={16}
-                  strokeWidth={3}
-                />
-                No guardrails were triggered.
-              </div>
-            )}
-          </section>
-
-          {simulation ? (
-            <section className="decision-aside-panel">
-              <h2 className="text-base font-semibold text-slate-950">
-                Portfolio impact
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Hypothetical change if this trade is made.
-              </p>
-              <div className="mt-4 flex items-end justify-between gap-4 border-b border-slate-200 pb-4">
-                <span className="text-sm text-slate-600">Cash remaining</span>
-                <strong className="font-serif text-xl tracking-tight text-slate-950">
-                  {money.format(simulation.cashAfterCents / 100)}
-                </strong>
-              </div>
-              <AllocationImpact simulation={simulation} />
-            </section>
-          ) : null}
-        </aside>
-      </div>
+      <nav
+        aria-label="Decision details"
+        className="section-switch grid grid-cols-3 gap-1 sm:grid-cols-6"
+      >
+        {sections.map((item, index) => (
+          <button
+            key={item.label}
+            type="button"
+            aria-pressed={activeSection === index}
+            aria-controls="decision-detail-content"
+            onClick={() => setActiveSection(index)}
+            className="min-h-7 rounded-md px-1 py-1 text-xs font-medium"
+          >
+            {item.label}
+          </button>
+        ))}
+      </nav>
+      <section
+        id="decision-detail-content"
+        aria-labelledby="decision-detail-heading"
+        className="detail-body min-h-0 rounded-xl border border-slate-200 bg-white p-3"
+      >
+        <h2
+          id="decision-detail-heading"
+          className="mb-2 text-sm leading-5 font-semibold"
+        >
+          {section.title}
+        </h2>
+        <PagedText key={activeSection} text={section.text} pageSize={140} />
+      </section>
     </div>
   );
 }

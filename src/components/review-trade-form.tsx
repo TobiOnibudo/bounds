@@ -24,22 +24,32 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
     setSubmitting(true);
     setResult(null);
     setError(null);
-    const response = await fetch("/api/agent/run", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(Object.fromEntries(formData)),
-    });
-    const body = (await response.json()) as ReviewResult & { message?: string };
-    setSubmitting(false);
-    if (!response.ok) {
-      setError(body.message ?? "The review could not be completed. Try again.");
-      return;
+    try {
+      const response = await fetch("/api/agent/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(formData)),
+      });
+      const body = (await response.json()) as ReviewResult & {
+        message?: string;
+      };
+      setSubmitting(false);
+      if (!response.ok) {
+        setError(
+          body.message ?? "The review could not be completed. Try again.",
+        );
+        return;
+      }
+      setResult(body);
+    } catch {
+      setError("The review could not be completed. Try again.");
+    } finally {
+      setSubmitting(false);
     }
-    setResult(body);
   }
 
   return (
-    <form action={submit} aria-busy={submitting} className="mt-5">
+    <form action={submit} aria-busy={submitting} className="review-form mt-4">
       <fieldset disabled={submitting}>
         <legend className="sr-only">Review type</legend>
         <div className="review-type-switch" role="radiogroup">
@@ -75,7 +85,7 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
           </label>
         </div>
         {isTradeReview ? (
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
             <label className="field-label">
               Action
               <select className="field-input" name="action" required>
@@ -122,7 +132,7 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
         ) : null}
       </fieldset>
       <button
-        className="button-primary mt-5 w-full cursor-pointer gap-2 disabled:cursor-wait disabled:border-slate-300 disabled:bg-slate-300"
+        className="button-primary mt-4 w-full cursor-pointer gap-2 disabled:cursor-wait disabled:border-slate-300 disabled:bg-slate-300"
         disabled={paused || submitting}
         type="submit"
       >
@@ -142,11 +152,11 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
           "Find the next action"
         )}
       </button>
-      <p aria-live="polite" className="mt-3 text-sm leading-5 text-slate-500">
-        {isTradeReview
-          ? "No AI interpretation. Your exact inputs go directly to the policy engine."
-          : "Uses your holdings, cash, and active guardrails to suggest one action."}
-      </p>
+      {!isTradeReview ? (
+        <p aria-live="polite" className="mt-3 text-sm leading-5 text-slate-500">
+          Uses your holdings, cash, and active guardrails to suggest one action.
+        </p>
+      ) : null}
       {error ? (
         <p className="review-error" role="alert">
           {error}
