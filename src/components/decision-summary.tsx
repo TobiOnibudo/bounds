@@ -135,7 +135,7 @@ export function DecisionSummary({
   const section = sections[activeSection]!;
 
   return (
-    <div className="decision-workspace grid min-h-0 grid-rows-[auto_auto_minmax(0,1fr)] gap-2">
+    <div className="decision-workspace grid min-h-0 content-start gap-3">
       <section
         className={`decision-hero is-${outcome} !rounded-xl !p-3`}
         aria-label="Trade verdict"
@@ -178,15 +178,20 @@ export function DecisionSummary({
       <section
         id="decision-detail-content"
         aria-labelledby="decision-detail-heading"
-        className="detail-body min-h-0 rounded-xl border border-slate-200 bg-white p-3"
+        className="detail-body rounded-xl border border-slate-200 bg-white p-4 sm:p-6"
       >
         <h2
           id="decision-detail-heading"
-          className="mb-2 text-sm leading-5 font-semibold"
+          className="mb-3 font-serif text-xl leading-tight font-semibold tracking-tight"
         >
           {section.title}
         </h2>
-        <PagedText key={activeSection} text={section.text} pageSize={140} />
+        <PagedText
+          key={activeSection}
+          text={section.text}
+          pageSize={140}
+          widePageSize={700}
+        />
       </section>
     </div>
   );

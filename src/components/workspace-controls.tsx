@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export function PageControls({
@@ -81,13 +81,17 @@ export function PagedTable({
 export function PagedText({
   text,
   pageSize = 360,
+  widePageSize,
 }: {
   text: string;
   pageSize?: number;
+  widePageSize?: number;
 }) {
   const [page, setPage] = useState(0);
+  const wide = useSyncExternalStore(subscribeWide, isWide, () => false);
+  const size = wide && widePageSize ? widePageSize : pageSize;
   const chunks = text.match(
-    new RegExp(`.{1,${pageSize}}(?:\\s|$)|\\S{1,${pageSize}}`, "gs"),
+    new RegExp(`.{1,${size}}(?:\\s|$)|\\S{1,${size}}`, "gs"),
   ) ?? [text];
   const current = Math.min(page, chunks.length - 1);
   return (
@@ -103,4 +107,15 @@ export function PagedText({
       ) : null}
     </div>
   );
+}
+
+function subscribeWide(callback: () => void) {
+  const media = window.matchMedia("(min-width: 64rem) and (min-height: 40rem)");
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+
+function isWide() {
+  return window.matchMedia("(min-width: 64rem) and (min-height: 40rem)")
+    .matches;
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { CheckCircle2, ShieldX, X } from "lucide-react";
-import Link from "next/link";
+import { CheckCircle2, LoaderCircle, ShieldX, X } from "lucide-react";
+import Link, { useLinkStatus } from "next/link";
 import { useState } from "react";
 import { TradeActionSelect } from "@/components/trade-action-select";
 
@@ -11,6 +11,21 @@ type ReviewResult = {
   proposal: { action: string; ticker: string | null };
   checks: Array<{ id: string; passed: boolean; detail: string }>;
 };
+
+function AnalysisLinkContent() {
+  const { pending } = useLinkStatus();
+  return (
+    <span className="inline-flex items-center gap-2" aria-live="polite">
+      {pending ? (
+        <LoaderCircle
+          aria-hidden="true"
+          className="size-4 animate-spin motion-reduce:animate-none"
+        />
+      ) : null}
+      {pending ? "Opening analysis…" : "View full analysis"}
+    </span>
+  );
+}
 
 export function ReviewTradeForm({ paused }: { paused: boolean }) {
   const [submitting, setSubmitting] = useState(false);
@@ -34,7 +49,6 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
       const body = (await response.json()) as ReviewResult & {
         message?: string;
       };
-      setSubmitting(false);
       if (!response.ok) {
         setError(
           body.message ?? "The review could not be completed. Try again.",
@@ -50,7 +64,14 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
   }
 
   return (
-    <form action={submit} aria-busy={submitting} className="review-form mt-4">
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!submitting) void submit(new FormData(event.currentTarget));
+      }}
+      aria-busy={submitting}
+      className="review-form mt-4"
+    >
       <fieldset disabled={submitting}>
         <legend className="sr-only">Review type</legend>
         <div className="review-type-switch" role="radiogroup">
@@ -127,7 +148,7 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
         ) : null}
       </fieldset>
       <button
-        className="button-primary mt-4 w-full cursor-pointer gap-2 disabled:cursor-wait disabled:border-slate-300 disabled:bg-slate-300"
+        className="button-primary mt-4 w-full cursor-pointer gap-2 disabled:cursor-wait disabled:opacity-75"
         disabled={paused || submitting}
         type="submit"
       >
@@ -188,7 +209,7 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
             className="button-secondary mt-5"
             href={`/decisions/${result.decisionId}`}
           >
-            View full analysis
+            <AnalysisLinkContent />
           </Link>
         </div>
       ) : null}

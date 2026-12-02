@@ -350,8 +350,9 @@
   max-width: 60rem;
 }
 .detail-body .paged-text {
-  font-size: 0.8125rem;
-  line-height: 1.5;
+  max-width: 75ch;
+  font-size: 0.9375rem;
+  line-height: 1.7;
 }
 .decision-workspace .section-switch {
   display: grid;
