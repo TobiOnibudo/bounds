@@ -24,6 +24,17 @@ export const MarketResearchSchema = z.object({
       }),
     )
     .max(5),
+  // Optional so previously saved research remains readable.
+  candidates: z
+    .array(
+      z.object({
+        ticker: z.string().max(10),
+        name: z.string().max(200),
+        source: ResearchSourceSchema,
+      }),
+    )
+    .max(4)
+    .optional(),
   missingInfo: z.array(z.string().max(300)).max(5),
 });
 export type MarketResearch = z.infer<typeof MarketResearchSchema>;

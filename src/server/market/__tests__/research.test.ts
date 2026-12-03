@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-const mock = vi.hoisted(() => ({ quotes: vi.fn(), search: vi.fn() }));
+const mock = vi.hoisted(() => ({
+  quotes: vi.fn(),
+  search: vi.fn(),
+  holdings: vi.fn(),
+}));
 vi.mock("openai", () => ({
   default: class {
     static APIError = class extends Error {};
@@ -10,6 +14,7 @@ vi.mock("openai", () => ({
 vi.mock("yahoo-finance2", () => ({
   default: class {
     quote = mock.quotes;
+    quoteSummary = mock.holdings;
   },
 }));
 vi.mock("@/lib/env", () => ({
@@ -49,6 +54,7 @@ const citedResponse = {
 describe("market research providers", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mock.holdings.mockResolvedValue({ topHoldings: { holdings: [] } });
     mock.search.mockResolvedValue(citedResponse);
     mock.quotes.mockResolvedValue([
       {
@@ -60,17 +66,53 @@ describe("market research providers", () => {
     ]);
   });
   it("returns cited findings and dated prices for the chosen sector", async () => {
+    mock.holdings.mockResolvedValue({
+      topHoldings: {
+        holdings: [
+          { symbol: "XOM", holdingName: "Exxon Mobil", holdingPercent: 0.2 },
+        ],
+      },
+    });
+    mock.quotes.mockResolvedValue([
+      {
+        symbol: "XOM",
+        quoteType: "EQUITY",
+        currency: "USD",
+        regularMarketPrice: 100,
+        regularMarketTime: new Date("2026-12-02T21:00:00Z"),
+      },
+      {
+        symbol: "XLE",
+        quoteType: "ETF",
+        currency: "USD",
+        regularMarketPrice: 60,
+        regularMarketTime: new Date("2026-12-02T21:00:00Z"),
+      },
+    ]);
     const result = await researchMarket({
       sector: "energy",
       question: "Demand risks?",
       tickers: [],
     });
     expect(result.status).toBe("available");
-    expect(result.findings[0]?.source.url).toBe("https://example.com/filing");
-    expect(result.prices[0]?.priceCents).toBe(6000);
-    expect(mock.quotes).toHaveBeenCalledWith(["XLE"], expect.any(Object));
+    expect(
+      result.findings.some(
+        (item) => item.source.url === "https://example.com/filing",
+      ),
+    ).toBe(true);
+    expect(result.candidates?.map((item) => item.ticker)).toEqual(["XOM"]);
+    expect(result.prices[0]?.priceCents).toBe(10000);
+    expect(mock.quotes).toHaveBeenCalledWith(
+      ["XOM", "XLE"],
+      expect.any(Object),
+    );
+    expect(mock.holdings).toHaveBeenCalledWith("XLE", {
+      modules: ["topHoldings"],
+    });
     const request = mock.search.mock.calls[0]?.[0];
     expect(request.input[1].content).toContain("Demand risks?");
+    expect(request.input[1].content).toContain("XOM");
+    expect(request.input[1].content).not.toContain("SPY");
     expect(request.tool_choice).toBe("required");
     expect(request.store).toBe(false);
   });
@@ -85,7 +127,7 @@ describe("market research providers", () => {
     expect(result.status).toBe("limited");
     expect(result.prices).toEqual([]);
     expect(result.findings).toHaveLength(1);
-    expect(result.missingInfo[0]).toContain("price");
+    expect(result.missingInfo.join(" ")).toContain("price");
   });
   it("reports unavailable when neither source returns usable data", async () => {
     mock.search.mockRejectedValue(new Error("Unavailable"));
@@ -105,6 +147,20 @@ describe("market research providers", () => {
     });
     expect(result.status).toBe("unavailable");
     expect(result.findings).toEqual([]);
-    expect(result.missingInfo).toHaveLength(2);
+    expect(result.missingInfo).toHaveLength(3);
+  });
+  it("does not substitute the sector fund when company discovery fails", async () => {
+    mock.holdings.mockRejectedValue(new Error("Unavailable"));
+    const result = await researchMarket({
+      sector: "energy",
+      question: "Best stock to buy?",
+      tickers: ["SPY"],
+    });
+    expect(result.candidates).toEqual([]);
+    expect(result.status).toBe("limited");
+    expect(result.missingInfo.join(" ")).toContain(
+      "not a substitute stock idea",
+    );
+    expect(mock.quotes).toHaveBeenCalledWith(["XLE"], expect.any(Object));
   });
 });
