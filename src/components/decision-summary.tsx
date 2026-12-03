@@ -59,9 +59,8 @@ export function DecisionSummary({
       : "",
   ].join(" ");
   const researchText = [
-    status.detail,
-    status.action,
     proposal.rationale,
+    ...(proposal.researchEstimate ? [status.detail] : []),
     `Supporting facts: ${proposal.evidenceFor.join("; ") || "No supporting facts were recorded."}`,
     `Cautions: ${[proposal.uncertainty, ...proposal.evidenceAgainst].filter(Boolean).join("; ") || "None recorded."}`,
     `Missing inputs: ${proposal.missingInfo.join("; ") || "None recorded."}`,
@@ -106,9 +105,13 @@ export function DecisionSummary({
         <section className="analysis-card analysis-reason">
           <h2>Why this result</h2>
           <p>
-            {!isTrade && status.label === "More information needed"
-              ? status.detail
-              : excerpt(failed[0]?.detail ?? proposal.rationale)}
+            {isTrade && proposal.researchEstimate
+              ? `${proposal.rationale.trim() ? `${excerpt(proposal.rationale, 50)} ` : ""}${status.detail}`
+              : excerpt(
+                  !isTrade
+                    ? status.detail
+                    : (failed[0]?.detail ?? proposal.rationale),
+                )}
           </p>
           {proposal.research ? (
             <DetailDialog

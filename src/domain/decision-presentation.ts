@@ -1,24 +1,46 @@
 import type { Proposal } from "@/domain/decision";
 
 export function decisionPresentation(
-  proposal: Pick<Proposal, "action" | "evidenceFor" | "missingInfo">,
+  proposal: Pick<Proposal, "action" | "evidenceFor" | "missingInfo"> & {
+    rationale?: string;
+    researchEstimate?: { priceAsOf: string; notice: string };
+  },
   outcome: "allowed" | "blocked" | "escalate",
 ) {
   const isTrade = proposal.action === "buy" || proposal.action === "sell";
   if (!isTrade) {
     const needsInfo =
       proposal.action === "none" || proposal.evidenceFor.length === 0;
+    const missingExplanation = proposal.missingInfo
+      .find(
+        (text) =>
+          text.trim() && !/^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/i.test(text.trim()),
+      )
+      ?.trim();
+    const explanation =
+      (needsInfo ? missingExplanation : undefined) ||
+      proposal.rationale?.trim();
     return {
       tone: "escalate" as const,
       label: needsInfo ? "More information needed" : "No change suggested",
-      detail: needsInfo
-        ? "There is not enough information to suggest a trade. This is not a recommendation to hold."
-        : "No portfolio change was suggested from the available account data.",
+      detail:
+        explanation ||
+        (needsInfo
+          ? "There is not enough information to suggest a trade. This is not a recommendation to hold."
+          : "No portfolio change was suggested from the available account data."),
       action: needsInfo
         ? "Review the missing information, or enter your own trade to check."
         : "Review the reasons, or check a trade you have in mind.",
     };
   }
+  if (proposal.researchEstimate)
+    return {
+      tone: "escalate" as const,
+      label: "Research idea",
+      detail: `Last reported price: ${proposal.researchEstimate.priceAsOf.slice(0, 16).replace("T", " ")} UTC. Update the price before checking this trade.`,
+      action:
+        "Review the research, then check the trade with an updated price.",
+    };
   if (outcome === "allowed")
     return {
       tone: "allowed" as const,

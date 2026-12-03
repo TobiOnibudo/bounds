@@ -14,6 +14,9 @@ export function ResearchReport({
 }) {
   const [page, setPage] = useState(0);
   const pages = [
+    ...(
+      explanation.match(/[\s\S]{1,220}(?:\s|$)|\S{1,220}/g) ?? [explanation]
+    ).map((text) => ({ text, source: null })),
     ...research.findings.flatMap((finding) =>
       (
         finding.text.match(/[\s\S]{1,220}(?:\s|$)|\S{1,220}/g) ?? [finding.text]
@@ -27,9 +30,6 @@ export function ResearchReport({
           ]
         ).map((text) => ({ text: `Your question: ${text}`, source: null }))
       : []),
-    ...(
-      explanation.match(/[\s\S]{1,220}(?:\s|$)|\S{1,220}/g) ?? [explanation]
-    ).map((text) => ({ text, source: null })),
   ];
   const current = pages[Math.min(page, pages.length - 1)];
   return (
