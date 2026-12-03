@@ -15,6 +15,12 @@ export const ProposalWireSchema = z.object({
 
 export const ProposalSchema = ProposalWireSchema.extend({
   research: MarketResearchSchema.optional(),
+  researchEstimate: z
+    .object({
+      priceAsOf: z.iso.datetime(),
+      notice: z.string().max(300),
+    })
+    .optional(),
   ticker: z.string().trim().min(1).max(10).nullable(),
   suggestedNotional: z.number().positive().finite().nullable(),
   rationale: z.string().max(1500),

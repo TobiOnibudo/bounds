@@ -2,6 +2,7 @@ import type { Proposal } from "@/domain/decision";
 import { multiplyMoney } from "@/domain/money";
 import { evaluatePolicy } from "@/domain/policy";
 import type { MarketResearch } from "@/domain/research";
+import { assessResearchPrice } from "@/domain/research-prices";
 import type { Mandate, PortfolioSnapshot, TradeAction } from "@/domain/types";
 
 export interface SuggestionConstraints {
@@ -11,6 +12,7 @@ export interface SuggestionConstraints {
     ticker: string;
     action: TradeAction;
     maxTradeValueUsd: number;
+    priceNotice?: string;
   }>;
   reasons: string[];
 }
@@ -46,6 +48,16 @@ export function suggestionConstraints(input: {
     );
 
   for (const price of prices) {
+    const assessment = assessResearchPrice(
+      price,
+      input.now,
+      input.freshnessMinutes,
+    );
+    if (!assessment.usable) {
+      if (!result.reasons.includes(assessment.reason))
+        result.reasons.push(assessment.reason);
+      continue;
+    }
     for (const action of input.sectorSelected
       ? (["buy"] as const)
       : (["buy", "sell"] as const)) {
@@ -64,7 +76,10 @@ export function suggestionConstraints(input: {
         evaluatePolicy({
           ...input,
           proposal: { ...proposal, suggestedNotional: cents / 100 },
-          quotedPrice: price,
+          // Budget only: the reported price has its own bounded research-age
+          // check above. Portfolio freshness and every money rule still apply.
+          // runAgent passes the full timestamp to the final strict trade check.
+          quotedPrice: { ticker: price.ticker, priceCents: price.priceCents },
         });
       // Keep the configured order limit as a ceiling for generated ideas even
       // when its manual-trade check is disabled. Never exceed cash or holdings.
@@ -93,6 +108,9 @@ export function suggestionConstraints(input: {
           ticker: price.ticker,
           action,
           maxTradeValueUsd: upper / 100,
+          ...(assessment.estimate
+            ? { priceNotice: assessment.estimate.notice }
+            : {}),
         });
         continue;
       }
@@ -110,6 +128,9 @@ export function suggestionConstraints(input: {
           ticker: price.ticker,
           action,
           maxTradeValueUsd: lower / 100,
+          ...(assessment.estimate
+            ? { priceNotice: assessment.estimate.notice }
+            : {}),
         });
       } else {
         for (const item of (action === "buy" ? atMinimum : atLimit).checks) {

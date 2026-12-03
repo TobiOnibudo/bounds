@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { suggestionConstraints } from "@/domain/suggestion-constraints";
 import type { MarketResearch } from "@/domain/research";
 import type { Mandate, PortfolioSnapshot } from "@/domain/types";
+import { evaluatePolicy } from "@/domain/policy";
 
 const now = new Date("2026-12-03T15:00:00Z");
 const snapshot: PortfolioSnapshot = {
@@ -60,6 +61,47 @@ function constraints(
   });
 }
 describe("research suggestion budgets and scope", () => {
+  it("offers an overnight research budget while the final trade check still requires a fresh price", () => {
+    const overnight = {
+      ...research,
+      prices: research.prices.map((price) => ({
+        ...price,
+        asOf: "2026-12-02T21:00:00Z",
+      })),
+    };
+    const result = constraints({ research: overnight });
+    expect(result.candidates[0]?.maxTradeValueUsd).toBe(1000);
+    expect(result.candidates[0]?.priceNotice).toContain("Research estimate");
+    const policy = evaluatePolicy({
+      proposal: {
+        action: "buy",
+        ticker: "MSFT",
+        suggestedNotional: 1000,
+        rationale: "Research idea",
+        evidenceFor: [],
+        evidenceAgainst: [],
+        uncertainty: "",
+        missingInfo: [],
+        alternativesConsidered: [],
+      },
+      snapshot,
+      mandate,
+      now,
+      freshnessMinutes: 15,
+      quotedPrice: overnight.prices[0],
+    });
+    expect(policy.outcome).toBe("blocked");
+    expect(
+      policy.checks.filter((item) => !item.passed).map((item) => item.id),
+    ).toEqual(["data_freshness"]);
+  });
+  it("still rejects stale portfolio data when calculating a research budget", () => {
+    expect(
+      constraints({
+        snapshot: { ...snapshot, fetchedAt: "2020-01-01T00:00:00Z" },
+      }).candidates,
+    ).toEqual([]);
+  });
   it("keeps sector research on company buys despite an overweight existing holding", () => {
     const result = constraints();
     expect(result.goal).toBe("sector_buy");

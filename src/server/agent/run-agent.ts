@@ -23,6 +23,7 @@ import { researchMarket } from "@/server/market/research";
 import type { ResearchSector } from "@/lib/research-sectors";
 import { dollarsToCents } from "@/domain/money";
 import { suggestionConstraints } from "@/domain/suggestion-constraints";
+import { assessResearchPrice } from "@/domain/research-prices";
 
 export type AgentRunError =
   | "agent_paused"
@@ -108,8 +109,18 @@ export async function runAgent(
         question: request.researchQuestion ?? "",
         tickers: holdings.map((item) => item.ticker),
       });
+  const constraints = research
+    ? suggestionConstraints({
+        sectorSelected: (request.researchSector ?? "portfolio") !== "portfolio",
+        research,
+        snapshot: portfolio.value.snapshot,
+        mandate: mandate.config,
+        now: new Date(),
+        freshnessMinutes: getServerEnv().DATA_FRESHNESS_MAX_MINUTES,
+      })
+    : undefined;
   const modelResult =
-    directProposal || !research
+    directProposal || !research || !constraints
       ? null
       : await proposeTrade({
           holdings,
@@ -120,25 +131,32 @@ export async function runAgent(
             mandate.config,
           ),
           research,
-          constraints: suggestionConstraints({
-            sectorSelected:
-              (request.researchSector ?? "portfolio") !== "portfolio",
-            research,
-            snapshot: portfolio.value.snapshot,
-            mandate: mandate.config,
-            now: new Date(),
-            freshnessMinutes: getServerEnv().DATA_FRESHNESS_MAX_MINUTES,
-          }),
+          constraints,
         });
   const baseProposal =
     directProposal ??
     (modelResult?.ok
       ? modelResult.value.proposal
       : blockedProposal(modelResult?.error ?? "model_unavailable"));
-  const proposal = research ? { ...baseProposal, research } : baseProposal;
   const researchPrice = research?.prices.find(
-    (price) => price.ticker === proposal.ticker?.trim().toUpperCase(),
+    (price) => price.ticker === baseProposal.ticker?.trim().toUpperCase(),
   );
+  const priceAssessment = researchPrice
+    ? assessResearchPrice(
+        researchPrice,
+        new Date(),
+        getServerEnv().DATA_FRESHNESS_MAX_MINUTES,
+      )
+    : undefined;
+  const proposal: Proposal = research
+    ? {
+        ...baseProposal,
+        research,
+        ...(priceAssessment?.usable && priceAssessment.estimate
+          ? { researchEstimate: priceAssessment.estimate }
+          : {}),
+      }
+    : baseProposal;
   const policy = evaluatePolicy({
     proposal,
     snapshot: portfolio.value.snapshot,
@@ -164,6 +182,9 @@ export async function runAgent(
       proposedAction: proposal.action,
       outcome,
       failedChecks: failedChecks.map((check) => check.id),
+      eligibleIdeas: constraints?.candidates.length ?? 0,
+      researchEstimate: Boolean(proposal.researchEstimate),
+      constraintReasonCount: constraints?.reasons.length ?? 0,
     });
   }
   const explainedProposal: Proposal = directProposal
