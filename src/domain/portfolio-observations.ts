@@ -45,6 +45,6 @@ export function portfolioObservations(
     cashPct: Number(cashPct.toFixed(2)),
     observations,
     scope:
-      "Account allocation and rule fit only. No news, fundamentals, forecasts, or live market research is supplied.",
+      "These observations describe account allocation and rule fit. Any market research is supplied separately.",
   };
 }

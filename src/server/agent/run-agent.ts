@@ -22,6 +22,7 @@ import { fetchPortfolio } from "@/server/snaptrade/portfolio-service";
 import { researchMarket } from "@/server/market/research";
 import type { ResearchSector } from "@/lib/research-sectors";
 import { dollarsToCents } from "@/domain/money";
+import { suggestionConstraints } from "@/domain/suggestion-constraints";
 
 export type AgentRunError =
   | "agent_paused"
@@ -107,18 +108,28 @@ export async function runAgent(
         question: request.researchQuestion ?? "",
         tickers: holdings.map((item) => item.ticker),
       });
-  const modelResult = directProposal
-    ? null
-    : await proposeTrade({
-        holdings,
-        cashCents: portfolio.value.snapshot.cashCents,
-        mandate: mandate.config,
-        portfolioReview: portfolioObservations(
-          portfolio.value.snapshot,
-          mandate.config,
-        ),
-        research,
-      });
+  const modelResult =
+    directProposal || !research
+      ? null
+      : await proposeTrade({
+          holdings,
+          cashCents: portfolio.value.snapshot.cashCents,
+          mandate: mandate.config,
+          portfolioReview: portfolioObservations(
+            portfolio.value.snapshot,
+            mandate.config,
+          ),
+          research,
+          constraints: suggestionConstraints({
+            sectorSelected:
+              (request.researchSector ?? "portfolio") !== "portfolio",
+            research,
+            snapshot: portfolio.value.snapshot,
+            mandate: mandate.config,
+            now: new Date(),
+            freshnessMinutes: getServerEnv().DATA_FRESHNESS_MAX_MINUTES,
+          }),
+        });
   const baseProposal =
     directProposal ??
     (modelResult?.ok
@@ -145,6 +156,16 @@ export async function runAgent(
   const outcome =
     directProposal || modelResult?.ok ? policy.outcome : "blocked";
   const failedChecks = policy.checks.filter((check) => !check.passed);
+  if (research) {
+    console.info("Research idea completed", {
+      sector: request.researchSector ?? "portfolio",
+      researchStatus: research.status,
+      companyCount: research.candidates?.length ?? 0,
+      proposedAction: proposal.action,
+      outcome,
+      failedChecks: failedChecks.map((check) => check.id),
+    });
+  }
   const explainedProposal: Proposal = directProposal
     ? {
         ...proposal,

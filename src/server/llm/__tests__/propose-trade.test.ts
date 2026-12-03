@@ -27,6 +27,12 @@ const input: ProposalInput = {
     allowedActions: ["buy", "sell"],
   },
   portfolioReview: null,
+  constraints: {
+    goal: "portfolio_review",
+    sector: "My portfolio",
+    candidates: [{ ticker: "SPY", action: "buy", maxTradeValueUsd: 1000 }],
+    reasons: [],
+  },
 };
 const proposal: Proposal = {
   action: "hold",
@@ -97,5 +103,79 @@ describe("portfolio suggestions", () => {
       error: "model_unavailable",
     });
     expect(mock.parse).toHaveBeenCalledTimes(2);
+  });
+  it("sends money in dollars consistently, including the $1,000 order limit", async () => {
+    mock.parse.mockResolvedValue(response());
+    await proposeTrade(input);
+    const sent = JSON.parse(mock.parse.mock.calls[0]?.[0].input[1].content);
+    expect(sent.cashUsd).toBe(1000);
+    expect(sent.rules.maxTradeValueUsd).toBe(1000);
+    expect(JSON.stringify(sent)).not.toContain("Cents");
+  });
+  const sectorInput: ProposalInput = {
+    ...input,
+    constraints: {
+      goal: "sector_buy",
+      sector: "Technology",
+      candidates: [{ ticker: "MSFT", action: "buy", maxTradeValueUsd: 1000 }],
+      reasons: [],
+    },
+  };
+  it.each([
+    { action: "sell" as const, ticker: "SPY", suggestedNotional: 100000 },
+    { action: "buy" as const, ticker: "SPY", suggestedNotional: 500 },
+    { action: "buy" as const, ticker: "MSFT", suggestedNotional: 100000 },
+    { action: "hold" as const, ticker: null, suggestedNotional: null },
+  ])(
+    "never substitutes an unrelated, oversized or hold response for sector research: %o",
+    async (invalid) => {
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      mock.parse.mockResolvedValue(response({ ...proposal, ...invalid }));
+      const result = await proposeTrade(sectorInput);
+      expect(result.ok && result.value.proposal.action).toBe("none");
+      expect(result.ok && result.value.proposal.rationale).toContain(
+        "buy idea in Technology",
+      );
+      expect(mock.parse).toHaveBeenCalledTimes(2);
+    },
+  );
+  it("accepts a qualifying buy after rejecting an unrelated sale", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    mock.parse
+      .mockResolvedValueOnce(
+        response({
+          ...proposal,
+          action: "sell",
+          ticker: "SPY",
+          suggestedNotional: 100000,
+        }),
+      )
+      .mockResolvedValueOnce(
+        response({
+          ...proposal,
+          action: "buy",
+          ticker: "MSFT",
+          suggestedNotional: 750,
+          evidenceFor: ["Company research supports investigating this idea."],
+        }),
+      );
+    const result = await proposeTrade(sectorInput);
+    expect(result.ok && result.value.proposal.action).toBe("buy");
+    expect(result.ok && result.value.proposal.suggestedNotional).toBe(750);
+  });
+  it("explains the real constraint without calling the model when no buy fits", async () => {
+    const result = await proposeTrade({
+      ...sectorInput,
+      constraints: {
+        ...sectorInput.constraints,
+        candidates: [],
+        reasons: ["Your cash reserve leaves no room for a buy."],
+      },
+    });
+    expect(result.ok && result.value.proposal.action).toBe("none");
+    expect(result.ok && result.value.proposal.rationale).toContain(
+      "cash reserve",
+    );
+    expect(mock.parse).not.toHaveBeenCalled();
   });
 });
