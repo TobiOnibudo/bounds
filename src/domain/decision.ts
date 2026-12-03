@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MarketResearchSchema } from "@/domain/research";
 
 export const ProposalWireSchema = z.object({
   action: z.enum(["buy", "sell", "hold", "none"]),
@@ -13,6 +14,7 @@ export const ProposalWireSchema = z.object({
 });
 
 export const ProposalSchema = ProposalWireSchema.extend({
+  research: MarketResearchSchema.optional(),
   ticker: z.string().trim().min(1).max(10).nullable(),
   suggestedNotional: z.number().positive().finite().nullable(),
   rationale: z.string().max(1500),

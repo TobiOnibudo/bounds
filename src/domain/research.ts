@@ -1,0 +1,62 @@
+import { z } from "zod";
+
+export const ResearchSourceSchema = z.object({
+  title: z.string().max(300),
+  url: z.url().refine((url) => new URL(url).protocol === "https:"),
+});
+export const MarketResearchSchema = z.object({
+  sector: z.string().max(60),
+  question: z.string().max(400),
+  checkedAt: z.iso.datetime(),
+  status: z.enum(["available", "limited", "unavailable"]),
+  findings: z
+    .array(
+      z.object({ text: z.string().max(800), source: ResearchSourceSchema }),
+    )
+    .max(30),
+  prices: z
+    .array(
+      z.object({
+        ticker: z.string().max(10),
+        priceCents: z.number().int().positive(),
+        asOf: z.iso.datetime(),
+        currency: z.literal("USD"),
+      }),
+    )
+    .max(5),
+  missingInfo: z.array(z.string().max(300)).max(5),
+});
+export type MarketResearch = z.infer<typeof MarketResearchSchema>;
+export type ResearchSource = z.infer<typeof ResearchSourceSchema>;
+
+export function citedFindings(
+  text: string,
+  citations: Array<ResearchSource & { start: number; end: number }>,
+) {
+  const findings: MarketResearch["findings"] = [];
+  let cursor = 0;
+  for (const citation of [...citations].sort((a, b) => a.start - b.start)) {
+    if (
+      citation.start < cursor ||
+      citation.end > text.length ||
+      citation.end <= citation.start
+    )
+      continue;
+    const source = ResearchSourceSchema.safeParse(citation);
+    const claim = (
+      text
+        .slice(cursor, citation.start)
+        .split(/\n\s*\n/)
+        .at(-1) ?? ""
+    )
+      .replace(/\*\*|^#+\s*/gm, "")
+      .trim();
+    if (source.success && /[a-z0-9]/i.test(claim)) {
+      const chunks = claim.match(/[\s\S]{1,220}(?:\s|$)|\S{1,220}/g) ?? [claim];
+      for (const chunk of chunks)
+        findings.push({ text: chunk.trim(), source: source.data });
+    }
+    cursor = citation.end;
+  }
+  return findings.slice(0, 30);
+}

@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 
 import { evaluatePolicy } from "@/domain/policy";
 import type { Proposal } from "@/domain/decision";
+import { portfolioObservations } from "@/domain/portfolio-observations";
 import { simulateTrade, summarizePortfolio } from "@/domain/portfolio";
 import { type Result } from "@/domain/result";
 import { getServerEnv } from "@/lib/env";
@@ -18,6 +19,9 @@ import {
 import { blockedProposal } from "@/server/llm/fallback";
 import { proposeTrade } from "@/server/llm/propose-trade";
 import { fetchPortfolio } from "@/server/snaptrade/portfolio-service";
+import { researchMarket } from "@/server/market/research";
+import type { ResearchSector } from "@/lib/research-sectors";
+import { dollarsToCents } from "@/domain/money";
 
 export type AgentRunError =
   | "agent_paused"
@@ -33,6 +37,8 @@ export async function runAgent(
     action?: "buy" | "sell";
     quantity?: number;
     targetPrice?: number;
+    researchSector?: ResearchSector;
+    researchQuestion?: string;
   } = {},
 ): Promise<
   Result<
@@ -84,9 +90,9 @@ export async function runAgent(
           action: request.action,
           ticker: request.ticker,
           suggestedNotional: request.quantity * request.targetPrice,
-          rationale: `Direct check of ${request.action} ${request.quantity} ${request.ticker} at ${request.targetPrice} USD.`,
+          rationale: `You asked Bounds to check ${request.action === "buy" ? "buying" : "selling"} ${request.quantity} shares of ${request.ticker} at $${request.targetPrice} per share.`,
           evidenceFor: [
-            "Submitted directly by the user for deterministic review.",
+            "Submitted directly by the user to check against your rules.",
           ],
           evidenceAgainst: [],
           uncertainty: "Execution price may differ from the entered price.",
@@ -94,27 +100,73 @@ export async function runAgent(
           alternativesConsidered: ["Do nothing"],
         }
       : null;
+  const research = directProposal
+    ? undefined
+    : await researchMarket({
+        sector: request.researchSector ?? "portfolio",
+        question: request.researchQuestion ?? "",
+        tickers: holdings.map((item) => item.ticker),
+      });
   const modelResult = directProposal
     ? null
     : await proposeTrade({
         holdings,
         cashCents: portfolio.value.snapshot.cashCents,
         mandate: mandate.config,
+        portfolioReview: portfolioObservations(
+          portfolio.value.snapshot,
+          mandate.config,
+        ),
+        research,
       });
-  const proposal =
+  const baseProposal =
     directProposal ??
     (modelResult?.ok
       ? modelResult.value.proposal
       : blockedProposal(modelResult?.error ?? "model_unavailable"));
+  const proposal = research ? { ...baseProposal, research } : baseProposal;
+  const researchPrice = research?.prices.find(
+    (price) => price.ticker === proposal.ticker?.trim().toUpperCase(),
+  );
   const policy = evaluatePolicy({
     proposal,
     snapshot: portfolio.value.snapshot,
     mandate: mandate.config,
     now: new Date(),
     freshnessMinutes: getServerEnv().DATA_FRESHNESS_MAX_MINUTES,
+    quotedPrice:
+      directProposal && request.targetPrice && request.ticker
+        ? {
+            ticker: request.ticker,
+            priceCents: dollarsToCents(request.targetPrice),
+          }
+        : researchPrice,
   });
   const outcome =
     directProposal || modelResult?.ok ? policy.outcome : "blocked";
+  const failedChecks = policy.checks.filter((check) => !check.passed);
+  const explainedProposal: Proposal = directProposal
+    ? {
+        ...proposal,
+        rationale:
+          outcome === "allowed"
+            ? "Your proposed trade meets the rules currently enabled for this account. Review the estimated impact before deciding."
+            : failedChecks
+                .map((check) => check.detail)
+                .join(" ")
+                .slice(0, 1500),
+        evidenceFor: policy.checks
+          .filter(
+            (check) =>
+              check.passed &&
+              !check.detail.startsWith("Disabled") &&
+              !check.detail.startsWith("Not applicable"),
+          )
+          .slice(0, 5)
+          .map((check) => check.detail),
+        evidenceAgainst: failedChecks.slice(0, 5).map((check) => check.detail),
+      }
+    : proposal;
   const simulation = policy.trade
     ? simulateTrade(portfolio.value.snapshot, policy.trade)
     : null;
@@ -147,7 +199,7 @@ export async function runAgent(
           snapshotId: snapshot.id,
           mandateVersionId: mandate.id,
           model,
-          proposal,
+          proposal: explainedProposal,
           checks: policy.checks,
           outcome,
           simulation,
@@ -164,7 +216,12 @@ export async function runAgent(
     });
     return {
       ok: true,
-      value: { decisionId, outcome, proposal, checks: policy.checks },
+      value: {
+        decisionId,
+        outcome,
+        proposal: explainedProposal,
+        checks: policy.checks,
+      },
     };
   } catch {
     return { ok: false, error: "persistence_failed" };

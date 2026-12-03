@@ -4,10 +4,16 @@ import { z } from "zod";
 import { getServerEnv } from "@/lib/env";
 import { runAgent } from "@/server/agent/run-agent";
 import { getSession } from "@/server/session";
+import { RESEARCH_SECTORS } from "@/lib/research-sectors";
 
 const RunSchema = z
   .object({
     reviewType: z.enum(["portfolio", "trade"]).optional(),
+    researchSector: z
+      .enum(RESEARCH_SECTORS.map((item) => item.value))
+      .optional()
+      .default("portfolio"),
+    researchQuestion: z.string().trim().max(400).optional().default(""),
     action: z.enum(["buy", "sell"]).optional(),
     ticker: z
       .string()
@@ -54,15 +60,35 @@ export async function POST(request: Request) {
   }
 
   const contentType = request.headers.get("content-type") ?? "";
-  const raw = contentType.includes("application/json")
-    ? await request.json()
-    : Object.fromEntries(await request.formData());
+  let raw: unknown;
+  try {
+    raw = contentType.includes("application/json")
+      ? await request.json()
+      : Object.fromEntries(await request.formData());
+  } catch {
+    return NextResponse.json(
+      {
+        error: "invalid_request",
+        message: "The request could not be read. Please try again.",
+      },
+      { status: 400 },
+    );
+  }
   const input = RunSchema.safeParse(raw);
   if (!input.success) {
-    return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+    return NextResponse.json(
+      {
+        error: "invalid_request",
+        message:
+          "Check the trade details and keep research questions under 400 characters.",
+      },
+      { status: 400 },
+    );
   }
 
   const result = await runAgent(session.auth.userId, {
+    researchSector: input.data.researchSector,
+    researchQuestion: input.data.researchQuestion,
     ticker: input.data.ticker || undefined,
     action: input.data.action,
     quantity:
@@ -82,16 +108,15 @@ export async function POST(request: Request) {
             ? 422
             : 503;
     const messages = {
-      agent_paused:
-        "The agent is paused. Resume it before running a new review.",
+      agent_paused: "Reviews are paused. Resume them to check a trade.",
       mandate_missing:
         "Decision rules could not be created. Open Rules and save them before trying again.",
       portfolio_unavailable:
         "Bounds could not refresh the connected portfolio. Check the SnapTrade connection and try again.",
       portfolio_incomplete:
-        "The portfolio is missing cash or pricing data needed for a safe review.",
+        "The portfolio is missing cash or pricing data needed to check a trade.",
       persistence_failed:
-        "The review could not be saved. Check the local database and try again.",
+        "The review could not be saved. Please try again in a moment.",
     } as const;
     const payload = { error: result.error, message: messages[result.error] };
     if (!contentType.includes("application/json")) {
@@ -111,4 +136,4 @@ export async function POST(request: Request) {
   return NextResponse.json(result.value, { status: 201 });
 }
 
-export const maxDuration = 75;
+export const maxDuration = 120;

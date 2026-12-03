@@ -11,7 +11,8 @@ describe("blocked model proposals", () => {
   ] as const)("creates a valid fail-closed record for %s", (reason) => {
     const proposal = blockedProposal(reason);
     expect(ProposalSchema.parse(proposal).action).toBe("none");
-    expect(proposal.missingInfo).toContain(reason);
+    expect(proposal.missingInfo).toEqual([proposal.rationale]);
+    expect(proposal.missingInfo.join(" ")).not.toContain("model_");
     expect(proposal.alternativesConsidered).toContain("Do nothing");
   });
 });
