@@ -22,13 +22,13 @@ export default async function PortfolioPage({
   const agentError =
     typeof query.agent_error === "string" ? query.agent_error : null;
   const agentMessages: Record<string, string> = {
-    agent_paused: "The agent is paused. Resume it before running a new review.",
+    agent_paused: "Reviews are paused. Resume them to check a trade.",
     portfolio_unavailable:
       "Bounds could not refresh your connected portfolio. Check the SnapTrade connection and try again.",
     portfolio_incomplete:
-      "Your portfolio is missing cash or pricing data needed for a safe review.",
+      "Your portfolio is missing cash or pricing data needed to check a trade.",
     persistence_failed:
-      "The review could not be saved. Check the local database and try again.",
+      "The review could not be saved. Please try again in a moment.",
   };
 
   const [portfolio, paused] = await Promise.all([
@@ -57,9 +57,9 @@ export default async function PortfolioPage({
             <section className="boundary-panel mx-auto mt-12 max-w-2xl text-center">
               <h1 className="page-heading">Portfolio unavailable</h1>
               <p className="mt-3 leading-7 text-slate-600">
-                Bounds could not load a complete portfolio snapshot. Missing
-                data is never shown as zero. Check the connection in SnapTrade,
-                then try again.
+                Bounds could not load your complete portfolio. Missing data is
+                never shown as zero. Check the connection in SnapTrade, then try
+                again.
               </p>
               <a className="button-primary mt-6 inline-flex" href="/portfolio">
                 Try again

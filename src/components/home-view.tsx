@@ -6,7 +6,7 @@ import {
   ArrowRight,
   FileCheck2,
   LockKeyhole,
-  Plug,
+  ClipboardPenLine,
   SlidersHorizontal,
   SquareDashedBottom,
 } from "lucide-react";
@@ -38,7 +38,7 @@ export function DemoWorkspace() {
           aria-pressed={view === "result"}
           onClick={() => setView("result")}
         >
-          Policy result
+          Check result
         </button>
       </div>
       <DemoCheck />
@@ -57,25 +57,22 @@ function Brand({ href = "/" }: { href?: string }) {
 
 const steps = [
   {
-    icon: Plug,
-    short: "Connect",
-    title: "Connect your portfolio",
-    description:
-      "Read a connected portfolio through a read-scoped OAuth grant.",
+    icon: ClipboardPenLine,
+    short: "Trade",
+    title: "Enter your trade",
+    description: "Choose a stock, buy or sell, shares, and price.",
   },
   {
     icon: SlidersHorizontal,
-    short: "Boundaries",
-    title: "Set your boundaries",
-    description:
-      "Let Bounds propose, then let deterministic code enforce the mandate.",
+    short: "Check",
+    title: "Check your rules",
+    description: "Check cash, position size, and trading limits.",
   },
   {
     icon: FileCheck2,
     short: "Review",
-    title: "Review every decision",
-    description:
-      "Simulate the result and preserve an immutable decision record.",
+    title: "Understand the result",
+    description: "See the reasons, risks, and portfolio impact.",
   },
 ];
 
@@ -86,8 +83,7 @@ export function HomeView({
   authError: boolean;
   dataDeleted: boolean;
 }) {
-  const [view, setView] = useState("overview");
-  const [step, setStep] = useState(0);
+  const [view, setView] = useState<"overview" | "how">("overview");
   return (
     <main className="public-page home-page">
       <header className="public-header">
@@ -99,10 +95,9 @@ export function HomeView({
           </Link>
         </nav>
       </header>
-      <div
-        className="public-mobile-switch"
-        role="group"
-        aria-label="Explore Bounds"
+      <nav
+        className="public-mobile-switch home-view-switch"
+        aria-label="Home page sections"
       >
         <button
           type="button"
@@ -113,41 +108,25 @@ export function HomeView({
         </button>
         <button
           type="button"
-          aria-pressed={view === "safety"}
-          onClick={() => setView("safety")}
+          aria-pressed={view === "how"}
+          onClick={() => setView("how")}
         >
           How it works
         </button>
-      </div>
+      </nav>
       <div className="home-layout" data-view={view}>
         <section className="home-intro">
-          <h1>Investing decisions, kept inside the lines you draw.</h1>
+          <h1>Check the trade. Know the reasons.</h1>
           <p>
-            Bounds proposes trades, checks them against the limits you set, and
-            explains every decision before you review the result.
+            You propose a trade. Bounds checks your portfolio and rules, then
+            explains the result before you decide.
           </p>
         </section>
         <aside className="home-safety">
-          <h2>A deliberate safety boundary</h2>
-          <div
-            className="home-step-switch"
-            role="group"
-            aria-label="Safety steps"
-          >
-            {steps.map(({ short }, index) => (
-              <button
-                key={short}
-                type="button"
-                aria-pressed={step === index}
-                onClick={() => setStep(index)}
-              >
-                {index + 1}. {short}
-              </button>
-            ))}
-          </div>
+          <h2>Your idea, checked against your rules.</h2>
           <ol>
-            {steps.map(({ icon: Icon, title, description }, index) => (
-              <li key={title} data-active={step === index}>
+            {steps.map(({ icon: Icon, title, description }) => (
+              <li key={title}>
                 <span className="home-step-icon">
                   <Icon aria-hidden="true" size={19} strokeWidth={1.6} />
                 </span>
@@ -162,15 +141,15 @@ export function HomeView({
         <div className="home-actions">
           <div className="home-buttons">
             <a className="button-primary" href="/api/auth/login">
-              Sign in with SnapTrade <ArrowRight aria-hidden="true" size={16} />
+              Check my trade <ArrowRight aria-hidden="true" size={16} />
             </a>
             <Link className="button-secondary" href="/demo">
-              Try the interactive demo
+              Try a sample trade
             </Link>
           </div>
           <p className="home-access">
             <LockKeyhole aria-hidden="true" size={14} />
-            Your portfolio connects through read-scoped access.
+            Connect with SnapTrade. Read-only access.
           </p>
           {authError ? (
             <p role="alert" className="home-notice text-rose-800">
@@ -224,24 +203,23 @@ export function AboutView({ authenticated }: { authenticated: boolean }) {
         <section className="about-story">
           <h2 className="sr-only">The idea</h2>
           <p>
-            Many self-directed investors know the basics but burn out on a
-            constant stream of small decisions. Bounds is the smallest, safest
-            slice of a larger idea: an agent that proposes, explains, and
-            eventually acts within boundaries you set.
+            A trade idea is only the start of a decision. Bounds helps you check
+            whether it fits the limits you set and understand how it would
+            change your portfolio.
           </p>
           <p>
-            Today it reads one account, accepts structured decision rules,
-            generates one proposal, applies deterministic checks, simulates the
-            result, and stores an immutable record.
+            You enter the trade. Bounds checks your connected account and active
+            rules, simulates the impact, and saves the reasons. You decide what
+            to do; Bounds never places an order.
           </p>
         </section>
         <section className="about-principles">
           <h2>Design principles</h2>
           <ul>
             {[
-              "Bounds can suggest an action; deterministic code decides.",
+              "Your trade is checked against explicit rules.",
               "If a check cannot complete, the outcome is blocked.",
-              "The mandate never widens silently.",
+              "Your rules only change when you update them.",
               "Doing nothing is always an explicit alternative.",
               "Past rationale is never rewritten with hindsight.",
             ].map((principle, index) => (

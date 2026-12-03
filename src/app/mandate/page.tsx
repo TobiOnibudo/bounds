@@ -7,7 +7,7 @@ import { pageTitle } from "@/lib/config";
 import { getActiveMandate } from "@/server/db/mandates";
 import { getSession } from "@/server/session";
 
-export const metadata: Metadata = { title: pageTitle("Guardrails") };
+export const metadata: Metadata = { title: pageTitle("Rules") };
 export const dynamic = "force-dynamic";
 
 export default async function MandatePage() {
@@ -20,7 +20,7 @@ export default async function MandatePage() {
       <AppHeader active="Rules" />
       <main className="workspace-page rules-workspace">
         <section className="boundary-panel boundary-accent">
-          <h1 className="page-heading">Your trade guardrails</h1>
+          <h1 className="page-heading">Your trading rules</h1>
           <MandateForm
             initial={mandate?.config ?? null}
             version={mandate?.version ?? null}

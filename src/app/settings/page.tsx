@@ -19,14 +19,13 @@ export default async function SettingsPage() {
         <section className="boundary-panel border-rose-200">
           <h1 className="page-heading">Delete my data</h1>
           <p className="mt-5 leading-7 text-slate-700">
-            This permanently removes your normalized portfolio snapshots,
-            mandate versions, decision history, pause state, audit events, and
-            local Bounds user record. It also revokes the SnapTrade refresh
-            token when possible.
+            This permanently deletes your saved portfolio data, trading rules,
+            research, past checks, and Bounds account. Bounds also disconnects
+            its SnapTrade access when possible.
           </p>
           <p className="mt-3 text-sm text-slate-600">
-            A receipt with no user identifier is retained only to prove that the
-            protected deletion path completed.
+            A record of the deletion is kept without information that identifies
+            you.
           </p>
           <form action="/api/user/delete" className="mt-7" method="post">
             <button

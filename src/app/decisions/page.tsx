@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { PagedTable } from "@/components/workspace-controls";
 import { pageTitle } from "@/lib/config";
+import { decisionPresentation } from "@/domain/decision-presentation";
 import { listDecisions } from "@/server/db/decisions";
 import { getSession } from "@/server/session";
 
@@ -22,8 +23,8 @@ export default async function DecisionsPage() {
       <main className="workspace-page history-workspace">
         <h1 className="page-heading">Decision history</h1>
         <p className="mt-3 max-w-2xl leading-7 text-slate-600">
-          Newest first. Records are insert-only and retain the snapshot, mandate
-          version, proposal, and checks used at the time.
+          Your latest checks and research, with the portfolio data and rules
+          used at the time.
         </p>
         <section className="boundary-panel mt-4">
           {records.length ? (
@@ -46,7 +47,12 @@ export default async function DecisionsPage() {
                       ? record.proposal.ticker
                       : "—"}
                   </td>
-                  <td className="capitalize">{record.outcome}</td>
+                  <td>
+                    {
+                      decisionPresentation(record.proposal, record.outcome)
+                        .label
+                    }
+                  </td>
                 </tr>
               ))}
             />
@@ -54,7 +60,8 @@ export default async function DecisionsPage() {
             <div className="py-14 text-center">
               <h2 className="section-heading">No decisions yet</h2>
               <p className="mt-2 text-sm text-slate-600">
-                Set a mandate, then run the agent from your portfolio.
+                Enter a trade from your portfolio to check it against your
+                rules.
               </p>
             </div>
           )}

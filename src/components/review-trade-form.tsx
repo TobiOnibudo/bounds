@@ -1,14 +1,25 @@
 "use client";
 
-import { CheckCircle2, LoaderCircle, ShieldX, X } from "lucide-react";
+import {
+  CheckCircle2,
+  LoaderCircle,
+  ShieldX,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { useState } from "react";
 import { TradeActionSelect } from "@/components/trade-action-select";
+import type { Proposal } from "@/domain/decision";
+import { decisionPresentation } from "@/domain/decision-presentation";
+import { PagedText } from "@/components/workspace-controls";
+import { FieldSelect } from "@/components/field-select";
+import { RESEARCH_SECTORS } from "@/lib/research-sectors";
 
 type ReviewResult = {
   decisionId: string;
   outcome: "allowed" | "blocked";
-  proposal: { action: string; ticker: string | null };
+  proposal: Proposal;
   checks: Array<{ id: string; passed: boolean; detail: string }>;
 };
 
@@ -22,19 +33,20 @@ function AnalysisLinkContent() {
           className="size-4 animate-spin motion-reduce:animate-none"
         />
       ) : null}
-      {pending ? "Opening analysis…" : "View full analysis"}
+      {pending ? "Opening analysis..." : "View full analysis"}
     </span>
   );
 }
 
 export function ReviewTradeForm({ paused }: { paused: boolean }) {
   const [submitting, setSubmitting] = useState(false);
-  const [reviewType, setReviewType] = useState<"portfolio" | "trade">(
-    "portfolio",
-  );
+  const [reviewType, setReviewType] = useState<"portfolio" | "trade">("trade");
   const [result, setResult] = useState<ReviewResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const isTradeReview = reviewType === "trade";
+  const presentation = result
+    ? decisionPresentation(result.proposal, result.outcome)
+    : null;
 
   async function submit(formData: FormData) {
     setSubmitting(true);
@@ -77,21 +89,6 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
         <div className="review-type-switch" role="radiogroup">
           <label
             className={
-              isTradeReview ? "review-type" : "review-type is-selected"
-            }
-          >
-            <input
-              checked={!isTradeReview}
-              name="reviewType"
-              onChange={() => setReviewType("portfolio")}
-              type="radio"
-              value="portfolio"
-            />
-            <span>Portfolio review</span>
-            <small>Let AI suggest the most relevant next action</small>
-          </label>
-          <label
-            className={
               isTradeReview ? "review-type is-selected" : "review-type"
             }
           >
@@ -102,8 +99,23 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
               type="radio"
               value="trade"
             />
-            <span>Specific trade</span>
-            <small>Run your exact trade through deterministic guardrails</small>
+            <span>Your trade</span>
+            <small>Check the trade you have in mind</small>
+          </label>
+          <label
+            className={
+              isTradeReview ? "review-type" : "review-type is-selected"
+            }
+          >
+            <input
+              checked={!isTradeReview}
+              name="reviewType"
+              onChange={() => setReviewType("portfolio")}
+              type="radio"
+              value="portfolio"
+            />
+            <span>Research & ideas</span>
+            <small>Explore a sector with current sources</small>
           </label>
         </div>
         {isTradeReview ? (
@@ -145,7 +157,27 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
               />
             </label>
           </div>
-        ) : null}
+        ) : (
+          <div className="research-inputs mt-4 grid gap-3">
+            <FieldSelect
+              label="What should Bounds investigate?"
+              name="researchSector"
+              defaultValue="portfolio"
+              options={RESEARCH_SECTORS}
+              disabled={submitting}
+            />
+            <label className="field-label">
+              Your question (optional)
+              <textarea
+                className="field-input"
+                name="researchQuestion"
+                rows={2}
+                maxLength={400}
+                placeholder="For example: What risks should I watch in energy?"
+              />
+            </label>
+          </div>
+        )}
       </fieldset>
       <button
         className="button-primary mt-4 w-full cursor-pointer gap-2 disabled:cursor-wait disabled:opacity-75"
@@ -156,21 +188,24 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
           <>
             <span
               aria-hidden="true"
-              className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+              className="size-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none"
             />
-            {isTradeReview ? "Checking tradeâ€¦" : "Reviewing portfolioâ€¦"}
+            {isTradeReview ? "Checking trade..." : "Researching your idea..."}
           </>
         ) : paused ? (
           "Reviews paused"
         ) : isTradeReview ? (
           "Check trade"
         ) : (
-          "Find the next action"
+          "Research and suggest an idea"
         )}
       </button>
       {!isTradeReview ? (
-        <p aria-live="polite" className="mt-3 text-sm leading-5 text-slate-500">
-          Uses your holdings, cash, and active guardrails to suggest one action.
+        <p
+          aria-live="polite"
+          className="research-hint mt-3 text-sm leading-5 text-slate-500"
+        >
+          Recent research, source links, and an idea checked against your rules.
         </p>
       ) : null}
       {error ? (
@@ -178,8 +213,8 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
           {error}
         </p>
       ) : null}
-      {result ? (
-        <div className={`instant-result is-${result.outcome}`} role="status">
+      {result && presentation ? (
+        <div className={`instant-result is-${presentation.tone}`} role="status">
           <button
             aria-label="Close result"
             className="instant-result-close"
@@ -188,23 +223,37 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
           >
             <X size={18} />
           </button>
-          {result.outcome === "allowed" ? (
+          {presentation.tone === "allowed" ? (
             <CheckCircle2 aria-hidden="true" size={34} />
-          ) : (
+          ) : presentation.tone === "blocked" ? (
             <ShieldX aria-hidden="true" size={34} />
+          ) : (
+            <TriangleAlert aria-hidden="true" size={34} />
           )}
-          <p className="instant-result-label">
-            {result.outcome === "allowed" ? "Accepted" : "Blocked"}
-          </p>
+          <p className="instant-result-label">{presentation.label}</p>
           <h3 className="capitalize">
-            {result.proposal.action} {result.proposal.ticker}
+            {result.proposal.action === "buy" ||
+            result.proposal.action === "sell"
+              ? `${result.proposal.action} ${result.proposal.ticker}`
+              : "Review the reasons before deciding"}
           </h3>
-          <p>
-            {result.outcome === "allowed"
-              ? "Every active guardrail passed."
-              : (result.checks.find((check) => !check.passed)?.detail ??
-                "A guardrail blocked this trade.")}
-          </p>
+          <PagedText
+            pageSize={140}
+            text={
+              presentation.tone === "blocked"
+                ? (result.checks.find((check) => !check.passed)?.detail ??
+                  presentation.detail)
+                : presentation.detail
+            }
+          />
+          {result.proposal.research?.status !== undefined &&
+          result.proposal.research.status !== "available" ? (
+            <p className="research-availability">
+              {result.proposal.research.status === "unavailable"
+                ? "Market research could not load. See the analysis for what is missing."
+                : "Some research data is missing. See the analysis for details."}
+            </p>
+          ) : null}
           <Link
             className="button-secondary mt-5"
             href={`/decisions/${result.decisionId}`}

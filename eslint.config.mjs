@@ -20,6 +20,9 @@ export default defineConfig([
     "out/**",
     "build/**",
     "coverage/**",
+    ".agents/**",
+    ".vercel/**",
+    "output/**",
     "next-env.d.ts",
   ]),
 ]);

@@ -1,5 +1,13 @@
 import Link from "next/link";
-import { ArrowUpRight, Settings2, SquareDashedBottom } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChartPie,
+  History,
+  Menu,
+  Settings2,
+  SlidersHorizontal,
+  SquareDashedBottom,
+} from "lucide-react";
 
 import { PRODUCT } from "@/lib/config";
 import { PauseControl } from "@/components/pause-control";
@@ -45,36 +53,49 @@ export function AppHeader({ active }: { active?: string }) {
         <Link
           aria-label="Data settings"
           aria-current={active === "Settings" ? "page" : undefined}
-          className="flex size-10 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950"
+          className="header-desktop-utility flex size-10 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950"
           href="/settings"
         >
           <Settings2 aria-hidden="true" size={18} />
         </Link>
-        <form action="/api/auth/logout" method="post">
+        <form
+          className="header-desktop-utility"
+          action="/api/auth/logout"
+          method="post"
+        >
           <button className="flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-950">
             Sign out
             <ArrowUpRight aria-hidden="true" size={15} />
           </button>
         </form>
+        <details className="header-menu">
+          <summary aria-label="Account menu">
+            <Menu aria-hidden="true" size={21} />
+          </summary>
+          <div className="header-menu-panel">
+            <Link href="/about">About Bounds</Link>
+            <Link href="/settings">Data settings</Link>
+            <form action="/api/auth/logout" method="post">
+              <button type="submit">Sign out</button>
+            </form>
+          </div>
+        </details>
       </div>
-      <nav
-        aria-label="Mobile primary"
-        className="flex overflow-x-auto border-t border-slate-100 px-4 sm:px-6 lg:hidden"
-      >
-        {navigation.map(([label, href]) => (
-          <Link
-            aria-current={active === label ? "page" : undefined}
-            className={`min-w-16 flex-1 border-b-2 px-2 py-3 text-center text-xs font-semibold transition-colors ${
-              active === label
-                ? "border-emerald-800 text-emerald-900"
-                : "border-transparent text-slate-500"
-            }`}
-            href={href}
-            key={href}
-          >
-            {label}
-          </Link>
-        ))}
+      <nav aria-label="Mobile primary" className="mobile-primary lg:hidden">
+        {navigation.slice(0, 3).map(([label, href], index) => {
+          const Icon = [ChartPie, SlidersHorizontal, History][index]!;
+          return (
+            <Link
+              aria-current={active === label ? "page" : undefined}
+              className={active === label ? "is-active" : ""}
+              href={href}
+              key={href}
+            >
+              <Icon aria-hidden="true" size={20} strokeWidth={1.8} />
+              {label}
+            </Link>
+          );
+        })}
       </nav>
     </header>
   );

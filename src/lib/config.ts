@@ -1,9 +1,9 @@
 export const PRODUCT = {
   name: "Bounds",
-  descriptor: "an investing decision agent",
+  descriptor: "a trade decision checker",
   tagline: "Stays inside the lines you draw.",
   description:
-    "Bounds proposes trades, checks them against your mandate, and explains every decision.",
+    "Propose a trade. Bounds checks it against your portfolio and rules, then explains the result.",
 } as const;
 
 export const DEFAULT_DATA_FRESHNESS_MINUTES = 15;

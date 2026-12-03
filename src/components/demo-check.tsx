@@ -16,7 +16,7 @@ export function DemoCheck() {
     if (ticker === "GME")
       setResult({
         allowed: false,
-        reason: "GME is on the restricted-symbol list.",
+        reason: "GME is on the list of stocks you have restricted.",
       });
     else if (amount > 1000)
       setResult({
@@ -27,7 +27,7 @@ export function DemoCheck() {
       setResult({
         allowed: true,
         reason:
-          "Order size, symbol, cash reserve, and exposure checks all passed.",
+          "The symbol is permitted and the order is within the $1,000 demo limit.",
       });
   }
   return (
@@ -74,7 +74,7 @@ export function DemoCheck() {
           />
         </label>
         <button className="button-primary sm:col-span-2" type="submit">
-          Run deterministic check
+          Check trade
         </button>
       </form>
       <div
@@ -89,7 +89,9 @@ export function DemoCheck() {
               <ShieldX size={38} />
             )}
             <p className="demo-result-label">
-              {result.allowed ? "Accepted" : "Blocked"}
+              {result.allowed
+                ? "Fits the demo rules"
+                : "Outside the demo rules"}
             </p>
             <h2>{result.reason}</h2>
             <p>Try GME or an order above $1,000 to see a blocked decision.</p>

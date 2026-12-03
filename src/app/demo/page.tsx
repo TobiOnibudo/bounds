@@ -26,10 +26,10 @@ export default function DemoPage() {
         </Link>
       </header>
       <section className="demo-copy">
-        <h1>See the policy engine decide.</h1>
+        <h1>Put a trade to the test.</h1>
         <p>
-          Test a synthetic trade without connecting an account. The demo is
-          illustrative and never places an order.
+          Enter a sample trade and see why it passes or fails the demo rules. No
+          account connection or real orders.
         </p>
       </section>
       <DemoWorkspace />

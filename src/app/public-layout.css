@@ -266,7 +266,7 @@
   padding: 0.6rem;
 }
 
-@media (max-width: 47.99rem) {
+@media (max-width: 63.99rem) {
   .demo-workspace .public-mobile-switch {
     margin-bottom: 0.75rem;
   }
@@ -335,42 +335,6 @@
     margin-top: 1rem;
     font-size: 0.875rem;
     line-height: 1.6;
-  }
-  .home-layout[data-view="overview"] .home-safety,
-  .home-layout[data-view="safety"] .home-intro {
-    display: none;
-  }
-  .home-safety {
-    padding: 1.25rem;
-  }
-  .home-safety h2 {
-    font-size: 1.65rem;
-  }
-  .home-step-switch {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.35rem;
-    margin-top: 1rem;
-  }
-  .home-step-switch button {
-    min-height: 2.25rem;
-    border: 1px solid #ffffff40;
-    border-radius: 0.4rem;
-    font-size: 0.6875rem;
-  }
-  .home-step-switch button[aria-pressed="true"] {
-    background: white;
-    color: var(--brand);
-  }
-  .home-safety ol {
-    margin-top: 1.25rem;
-  }
-  .home-safety li[data-active="false"] {
-    display: none;
-  }
-  .home-safety li {
-    gap: 0.75rem;
-    min-height: 5rem;
   }
   .home-buttons {
     display: grid;
@@ -466,7 +430,7 @@
     padding: 0.4rem;
   }
 }
-@media (max-width: 47.99rem) and (max-height: 40rem) {
+@media (max-width: 63.99rem) and (max-height: 40rem) {
   .public-page {
     gap: 0.65rem;
     padding: 0.6rem 0.875rem;
@@ -531,5 +495,171 @@
   }
   .public-demo .demo-result h2 {
     font-size: 1.05rem;
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .public-header nav a {
+    min-height: 2.75rem;
+  }
+  .public-mobile-switch button {
+    min-height: 2.75rem;
+  }
+  .home-layout {
+    gap: 1.5rem;
+  }
+  .home-intro h1 {
+    max-width: 16ch;
+    font-size: clamp(2rem, 8vw, 3rem);
+  }
+  .home-intro > p {
+    margin-top: 1rem;
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  .home-actions {
+    order: 1;
+  }
+  .home-safety {
+    order: 2;
+    padding: 0;
+    background: transparent;
+    color: var(--foreground);
+  }
+  .home-safety h2 {
+    display: none;
+  }
+  .home-safety ol {
+    margin-top: 0;
+    gap: 0.75rem;
+  }
+  .home-safety li {
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2rem;
+  }
+  .home-step-icon {
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: #eaf3ee;
+    color: var(--brand);
+  }
+  .home-safety h3 {
+    font-size: 0.875rem;
+  }
+  .home-safety li p {
+    display: none;
+  }
+  .home-buttons .button-primary,
+  .home-buttons .button-secondary {
+    min-height: 2.75rem;
+    font-size: 0.875rem;
+  }
+  .home-access {
+    font-size: 0.75rem;
+  }
+  .public-demo .field-input {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+  .public-demo .demo-form button {
+    min-height: 2.75rem;
+  }
+  .public-demo .demo-copy p {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+}
+@media (max-width: 63.99rem) and (max-height: 40rem) {
+  .home-layout {
+    gap: 1rem;
+  }
+  .home-intro h1 {
+    font-size: 2rem;
+  }
+  .home-intro > p {
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+  }
+  .home-safety ol {
+    gap: 0.5rem;
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .home-layout {
+    max-width: 34rem;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .home-intro {
+    text-align: center;
+  }
+  .home-intro h1,
+  .home-intro > p {
+    margin-inline: auto;
+  }
+  .home-actions {
+    align-self: center;
+    width: min(100%, 22rem);
+    text-align: center;
+  }
+  .home-access {
+    justify-content: center;
+  }
+  .home-safety {
+    align-self: center;
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .public-demo .demo-console {
+    display: block;
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .home-layout[data-view="overview"] .home-safety,
+  .home-layout[data-view="how"] .home-intro {
+    display: none;
+  }
+  .home-layout[data-view="how"] .home-safety {
+    order: 0;
+    width: 100%;
+  }
+  .home-layout[data-view="how"] .home-safety h2 {
+    display: block;
+    max-width: none;
+    text-align: center;
+    font-size: 1.75rem;
+  }
+  .home-layout[data-view="how"] .home-safety ol {
+    max-width: 22rem;
+    margin: 1rem auto 0;
+    gap: 1rem;
+  }
+  .home-layout[data-view="how"] .home-safety li {
+    align-items: flex-start;
+  }
+  .home-layout[data-view="how"] .home-safety li p {
+    display: block;
+    color: #475569;
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+}
+@media (max-width: 63.99rem) and (max-height: 40rem) {
+  .home-layout[data-view="how"] .home-safety h2 {
+    font-size: 1.375rem;
+  }
+  .home-layout[data-view="how"] .home-safety ol {
+    margin-top: 0.75rem;
+    gap: 0.625rem;
+  }
+  .home-layout[data-view="how"] .home-safety li p {
+    font-size: 0.75rem;
   }
 }

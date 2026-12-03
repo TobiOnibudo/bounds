@@ -48,7 +48,7 @@ export function PauseControl() {
   return (
     <button
       aria-pressed={paused ?? false}
-      aria-label={paused ? "Resume agent" : "Pause agent"}
+      aria-label={paused ? "Resume reviews" : "Pause reviews"}
       title={error ? "Update failed. Try again." : undefined}
       className={`button-secondary pause-control gap-2 ${
         paused ? "border-amber-400 bg-amber-50 text-amber-950" : ""
@@ -64,10 +64,13 @@ export function PauseControl() {
       )}
       <span className="pause-label">
         {paused === null
-          ? "Agent status"
+          ? "Review status"
           : paused
-            ? "Resume agent"
-            : "Pause agent"}
+            ? "Resume reviews"
+            : "Pause reviews"}
+      </span>
+      <span className="pause-mobile-label">
+        {paused === null ? "Reviews" : paused ? "Resume" : "Pause"}
       </span>
     </button>
   );

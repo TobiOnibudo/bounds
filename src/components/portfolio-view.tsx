@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { PagedTable } from "@/components/workspace-controls";
+import { PageControls, PagedTable } from "@/components/workspace-controls";
 
 import { positionValueCents, summarizePortfolio } from "@/domain/portfolio";
 import type { PortfolioSnapshot } from "@/domain/types";
@@ -39,14 +39,20 @@ export function PortfolioView({
 }) {
   const summary = summarizePortfolio(snapshot);
   const allocations = summary?.allocations ?? [];
-  const [view, setView] = useState("holdings");
+  const [view, setView] = useState("review");
+  const [positionPage, setPositionPage] = useState(0);
+  const currentPosition =
+    snapshot.positions[Math.min(positionPage, snapshot.positions.length - 1)];
+  const currentAllocation = allocations.find(
+    (item) => item.ticker === currentPosition?.ticker,
+  );
 
   return (
     <>
       {partial ? (
         <p className="mb-5 border-l-2 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          SnapTrade could not refresh every value. The last successful snapshot
-          is shown and is not presented as current.
+          SnapTrade could not refresh every value. The last successful update is
+          shown and is not presented as current.
         </p>
       ) : null}
       <div
@@ -59,14 +65,14 @@ export function PortfolioView({
           aria-pressed={view === "holdings"}
           onClick={() => setView("holdings")}
         >
-          Holdings
+          My portfolio
         </button>
         <button
           type="button"
           aria-pressed={view === "review"}
           onClick={() => setView("review")}
         >
-          Review a trade
+          Check a trade
         </button>
       </div>
       <div className="dashboard-grid portfolio-dashboard" data-view={view}>
@@ -104,7 +110,7 @@ export function PortfolioView({
           </div>
 
           <div className="portfolio-allocation mt-4">
-            <h2 className="section-heading">Allocation snapshot</h2>
+            <h2 className="section-heading">Portfolio breakdown</h2>
             {summary ? (
               <>
                 <div
@@ -133,6 +139,48 @@ export function PortfolioView({
 
           <div className="portfolio-positions mt-4">
             <h2 className="section-heading mb-2">Positions</h2>
+            <div className="mobile-position">
+              {currentPosition ? (
+                <>
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-semibold">{currentPosition.ticker}</h3>
+                    <p className="font-semibold tabular-nums">
+                      {formatMoney(positionValueCents(currentPosition))}
+                    </p>
+                  </div>
+                  <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                    <div>
+                      <dt className="text-slate-500">Shares</dt>
+                      <dd>{currentPosition.quantity}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Price</dt>
+                      <dd>{formatMoney(currentPosition.priceCents)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Weight</dt>
+                      <dd>
+                        {currentAllocation
+                          ? `${(currentAllocation.weightBps / 100).toFixed(1)}%`
+                          : "Unavailable"}
+                      </dd>
+                    </div>
+                  </dl>
+                  {snapshot.positions.length > 1 ? (
+                    <PageControls
+                      page={positionPage}
+                      pages={snapshot.positions.length}
+                      onChange={setPositionPage}
+                      label="Mobile portfolio positions"
+                    />
+                  ) : null}
+                </>
+              ) : (
+                <p className="text-sm text-slate-500">
+                  No positions in this account.
+                </p>
+              )}
+            </div>
             <PagedTable
               label="Portfolio positions"
               headings={["Ticker", "Shares", "Price", "Value", "Weight"]}
@@ -162,29 +210,13 @@ export function PortfolioView({
 
         <aside className="portfolio-sidebar space-y-3 lg:col-span-4">
           <section className="boundary-panel boundary-accent portfolio-sidebar-panel review-panel">
-            <h2 className="page-heading text-[2rem]">Choose your next move</h2>
+            <h2 className="page-heading text-[2rem]">Check your trade</h2>
             <ReviewTradeForm paused={paused} />
             {paused ? (
               <p className="mt-3 text-sm font-medium text-amber-800">
-                Resume the agent from the header before starting a new run.
+                Resume reviews from the header to check a trade.
               </p>
             ) : null}
-          </section>
-
-          <section className="boundary-panel boundary-accent portfolio-sidebar-panel">
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="page-heading text-[2rem]">Decision rules</h2>
-              <Link
-                className="text-sm font-medium text-emerald-900"
-                href="/mandate"
-              >
-                Review rules →
-              </Link>
-            </div>
-            <p className="mt-3 border-l-2 border-emerald-700 pl-4 text-sm leading-6 text-slate-600">
-              Bounds starts with sensible defaults. Adjust position caps, cash
-              reserves, order size, excluded tickers, and permitted actions.
-            </p>
           </section>
         </aside>
       </div>

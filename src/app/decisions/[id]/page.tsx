@@ -24,15 +24,15 @@ export default async function DecisionPage({
   return (
     <div className="app-shell">
       <AppHeader active="Decisions" />
-      <main className="workspace-page grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-2">
+      <main className="workspace-page decision-page">
         <DecisionSummary
           checks={decision.checks}
           outcome={decision.outcome}
           proposal={decision.proposal}
           simulation={decision.simulation}
         />
-        <p className="text-[10px] leading-4 text-slate-500">
-          Mandate version {decision.mandateVersion} ·{" "}
+        <p className="decision-record-meta">
+          Rules version {decision.mandateVersion} ·{" "}
           {decision.createdAt.toLocaleString("en-CA")}
         </p>
       </main>

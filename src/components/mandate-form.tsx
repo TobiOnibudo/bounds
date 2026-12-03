@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import type { Mandate } from "@/domain/types";
+import { DetailDialog } from "@/components/detail-dialog";
 
 interface MandateFormProps {
   initial: Mandate | null;
@@ -43,6 +44,9 @@ export function MandateForm({ initial, version }: MandateFormProps) {
   );
   const [savedVersion, setSavedVersion] = useState(version);
   const [confirmingDeletion, setConfirmingDeletion] = useState(false);
+  const [confirmationContainer, setConfirmationContainer] = useState<
+    HTMLElement | undefined
+  >(undefined);
   const deleteProfileButton = useRef<HTMLButtonElement>(null);
   const [ruleView, setRuleView] = useState(0);
   const activeProfile =
@@ -73,7 +77,7 @@ export function MandateForm({ initial, version }: MandateFormProps) {
       ...current,
       {
         id,
-        name: `Policy ${current.length + 1}`,
+        name: `Rules ${current.length + 1}`,
         config: activeProfile.config,
       },
     ]);
@@ -160,63 +164,86 @@ export function MandateForm({ initial, version }: MandateFormProps) {
     <form
       action={submit}
       className="mandate-form mt-3 space-y-2"
-      onInvalidCapture={(event) => {
-        const card = (event.target as HTMLElement).closest(".policy-card");
+      noValidate
+      onSubmitCapture={(event) => {
+        const firstInvalid =
+          event.currentTarget.querySelector<HTMLInputElement>(
+            "input:invalid, select:invalid, textarea:invalid",
+          );
+        if (!firstInvalid) return;
+        event.preventDefault();
+        const card = firstInvalid.closest(".policy-card");
         if (card?.parentElement) {
           const index = Array.from(card.parentElement.children).indexOf(card);
           flushSync(() => setRuleView(index));
         }
+        const dialog = firstInvalid.closest("dialog");
+        if (dialog && !dialog.open) dialog.showModal();
+        firstInvalid.focus();
+        firstInvalid.reportValidity();
       }}
     >
-      <div className="profile-bar">
-        <select
-          className="field-input profile-select"
-          aria-label="Policy profiles"
-          value={activeProfileId}
-          onChange={(event) => {
-            setActiveProfileId(event.target.value);
-            setStatus("idle");
-          }}
-        >
-          {profiles.map((profile) => (
-            <option key={profile.id} value={profile.id}>
-              {profile.name}
-            </option>
-          ))}
-        </select>
-        <div className="flex flex-wrap gap-3">
-          <button
-            className="button-secondary gap-2"
-            onClick={addProfile}
-            type="button"
+      <DetailDialog
+        title="Manage rule profiles"
+        label={`Profile: ${activeProfile.name}`}
+        className="profile-manager-trigger"
+      >
+        <div className="profile-bar">
+          <select
+            className="field-input profile-select"
+            aria-label="Rule profiles"
+            value={activeProfileId}
+            onChange={(event) => {
+              setActiveProfileId(event.target.value);
+              setStatus("idle");
+            }}
           >
-            <Plus size={16} />
-            New profile
-          </button>
-          <button
-            aria-label={`Delete ${activeProfile.name} policy profile`}
-            className="button-secondary gap-2 border-rose-200 text-rose-700 hover:border-rose-300 hover:bg-rose-50"
-            disabled={profiles.length === 1}
-            ref={deleteProfileButton}
-            onClick={() => setConfirmingDeletion(true)}
-            type="button"
-          >
-            <Trash2 aria-hidden="true" size={16} />
-            Delete profile
-          </button>
+            {profiles.map((profile) => (
+              <option key={profile.id} value={profile.id}>
+                {profile.name}
+              </option>
+            ))}
+          </select>
+          <div className="flex flex-wrap gap-3">
+            <button
+              aria-label="New profile"
+              className="button-secondary gap-2"
+              onClick={addProfile}
+              type="button"
+            >
+              <Plus size={16} />
+              New profile
+            </button>
+            <button
+              aria-label={`Delete ${activeProfile.name} rule profile`}
+              className="button-secondary gap-2 border-rose-200 text-rose-700 hover:border-rose-300 hover:bg-rose-50"
+              disabled={profiles.length === 1}
+              ref={deleteProfileButton}
+              onClick={(event) => {
+                setConfirmationContainer(
+                  event.currentTarget.closest("dialog") ?? undefined,
+                );
+                setConfirmingDeletion(true);
+              }}
+              type="button"
+            >
+              <Trash2 aria-hidden="true" size={16} />
+              Delete profile
+            </button>
+          </div>
         </div>
-      </div>
-      <label className="field-label max-w-sm">
-        Profile name
-        <input
-          className="field-input"
-          defaultValue={activeProfile.name}
-          id="policy-profile-name"
-          key={`name-${activeProfile.id}`}
-          name="profileName"
-          required
-        />
-      </label>
+        <label className="field-label max-w-sm">
+          Profile name
+          <input
+            className="field-input"
+            defaultValue={activeProfile.name}
+            id="policy-profile-name"
+            key={`name-${activeProfile.id}`}
+            name="profileName"
+            required
+          />
+        </label>
+      </DetailDialog>
       <div
         className="section-switch rule-view-switch"
         role="group"
@@ -311,7 +338,7 @@ export function MandateForm({ initial, version }: MandateFormProps) {
             Enable order boundaries
           </label>
           <label className="field-label">
-            Maximum order notional (USD)
+            Maximum trade value (USD)
             <input
               className="field-input"
               defaultValue={(
@@ -393,28 +420,20 @@ export function MandateForm({ initial, version }: MandateFormProps) {
         </button>
         <p aria-live="polite" className="text-sm text-slate-600">
           {status === "saved"
-            ? `Version ${savedVersion} saved. Earlier decisions keep their original version.`
+            ? `Version ${savedVersion} saved. Earlier checks keep the rules they used.`
             : status === "error"
-              ? "The mandate could not be saved. Check every field and try again."
+              ? "Your rules could not be saved. Check the fields and try again."
               : savedVersion
                 ? `Current version ${savedVersion}`
-                : "No mandate saved yet."}
+                : "No rules saved yet."}
         </p>
       </div>
-      <details className="policy-footnote">
-        <summary>How policy guardrails work</summary>
-        <p>
-          Configure exposure, cash, order-size, and restricted-symbol
-          guardrails. Every enabled guardrail is checked independently, and
-          decisions retain the exact guardrails used for their evaluation.
-        </p>
-      </details>
 
       <AlertDialog.Root
         open={confirmingDeletion}
         onOpenChange={setConfirmingDeletion}
       >
-        <AlertDialog.Portal>
+        <AlertDialog.Portal container={confirmationContainer}>
           <AlertDialog.Overlay className="profile-modal-backdrop" />
           <AlertDialog.Content
             className="profile-modal"
@@ -432,8 +451,8 @@ export function MandateForm({ initial, version }: MandateFormProps) {
             </AlertDialog.Title>
             <AlertDialog.Description asChild>
               <p>
-                This removes the profile from this browser. Your saved mandate
-                and past decision records will remain unchanged.
+                This removes the profile from this browser. Your saved rules and
+                past decision records will remain unchanged.
               </p>
             </AlertDialog.Description>
             <div className="profile-modal-actions">
