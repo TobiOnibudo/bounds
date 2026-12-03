@@ -14,6 +14,18 @@ const snapshot: PortfolioSnapshot = {
 };
 
 describe("portfolio math", () => {
+  it("uses the review price consistently for existing holdings without inventing a gain or loss", () => {
+    const result = simulateTrade(snapshot, {
+      action: "buy",
+      ticker: "AAPL",
+      notionalCents: 5000,
+      quantity: "0.25",
+      priceCents: 20000,
+    });
+    expect(result?.before.totalCents).toBe(40001);
+    expect(result?.after.totalCents).toBe(result?.before.totalCents);
+    expect(snapshot.positions[0]?.priceCents).toBe(10000);
+  });
   it("allocates exactly 100% using deterministic largest remainders", () => {
     const summary = summarizePortfolio(snapshot);
 

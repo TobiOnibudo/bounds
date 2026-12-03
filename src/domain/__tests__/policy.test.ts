@@ -36,6 +36,7 @@ function run(
     snapshot?: PortfolioSnapshot;
     mandate?: Mandate;
     now?: Date;
+    quotedPrice?: { ticker: string; priceCents: number; asOf?: string };
   } = {},
 ) {
   return evaluatePolicy({
@@ -44,6 +45,7 @@ function run(
     mandate: overrides.mandate ?? mandate,
     now: overrides.now ?? now,
     freshnessMinutes: 15,
+    quotedPrice: overrides.quotedPrice,
   });
 }
 
@@ -52,6 +54,43 @@ function failed(result: ReturnType<typeof run>, id: string): boolean {
 }
 
 describe("policy engine", () => {
+  it("blocks outdated research prices even when the portfolio was just refreshed", () => {
+    const result = run({
+      quotedPrice: {
+        ticker: "AAPL",
+        priceCents: 10_000,
+        asOf: "2020-01-01T00:00:00Z",
+      },
+    });
+    expect(failed(result, "data_freshness")).toBe(true);
+  });
+  it("checks the entered price rather than silently substituting a holding price", () => {
+    expect(
+      run({ quotedPrice: { ticker: "AAPL", priceCents: 20_000 } }).trade
+        ?.quantity,
+    ).toBe("2.50000000");
+  });
+  it("checks a newly researched ticker using its supplied USD quote", () => {
+    const result = run({
+      proposal: { ...proposal, ticker: "XLE" },
+      quotedPrice: { ticker: "XLE", priceCents: 5_000 },
+    });
+    expect(result.outcome).toBe("allowed");
+    expect(result.trade?.quantity).toBe("10.00000000");
+  });
+  it("rejects invalid prices and never borrows another ticker's quote", () => {
+    for (const quote of [
+      { ticker: "XLE", priceCents: NaN },
+      { ticker: "OTHER", priceCents: 5000 },
+    ]) {
+      const result = run({
+        proposal: { ...proposal, ticker: "XLE" },
+        quotedPrice: quote,
+      });
+      expect(result.outcome).toBe("blocked");
+      expect(result.trade).toBeNull();
+    }
+  });
   it("runs every check and allows exact cap boundaries", () => {
     const result = run();
 
@@ -87,7 +126,7 @@ describe("policy engine", () => {
     expect(result.outcome).toBe("allowed");
     expect(
       result.checks.find((item) => item.id === "ticker_not_excluded"),
-    ).toMatchObject({ passed: true, detail: "Disabled in this policy." });
+    ).toMatchObject({ passed: true, status: "not_run" });
   });
 
   it("blocks unresolved sell instruments", () => {

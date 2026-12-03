@@ -19,11 +19,24 @@ export const POLICY_CHECK_IDS = [
 ] as const;
 
 export type PolicyCheckId = (typeof POLICY_CHECK_IDS)[number];
+export const POLICY_CHECK_LABELS: Record<PolicyCheckId, string> = {
+  action_permitted: "Buy or sell permission",
+  ticker_not_excluded: "Restricted stocks",
+  instrument_known: "Stock identification",
+  order_size: "Trade value",
+  sufficient_cash: "Cash available",
+  sufficient_shares: "Shares available",
+  position_cap: "Position size",
+  cash_reserve: "Cash reserve",
+  data_freshness: "Data freshness",
+  data_complete: "Required information",
+};
 
 export interface PolicyCheck {
   id: PolicyCheckId;
   passed: boolean;
   detail: string;
+  status?: "passed" | "failed" | "not_run";
 }
 
 export interface PolicyResult {
@@ -38,6 +51,7 @@ interface PolicyInput {
   mandate: Mandate;
   now: Date;
   freshnessMinutes: number;
+  quotedPrice?: { ticker: string; priceCents: number; asOf?: string };
 }
 
 const TICKER_PATTERN = /^[A-Z][A-Z0-9.-]{0,9}$/;
@@ -46,12 +60,18 @@ function check(
   id: PolicyCheckId,
   passed: boolean,
   detail: string,
+  status: PolicyCheck["status"] = passed ? "passed" : "failed",
 ): PolicyCheck {
-  return { id, passed, detail };
+  return { id, passed, detail, status };
 }
 
 function skipped(id: PolicyCheckId): PolicyCheck {
-  return check(id, true, "Not applicable because no trade was proposed.");
+  return check(
+    id,
+    true,
+    "Not applicable because no trade was proposed.",
+    "not_run",
+  );
 }
 
 function optionalCheck(
@@ -63,12 +83,13 @@ function optionalCheck(
 ): PolicyCheck {
   return enabled
     ? check(id, passed, passed ? success : failure)
-    : check(id, true, "Disabled in this policy.");
+    : check(id, true, "Disabled in your rules.", "not_run");
 }
 
 export function computeTrade(
   proposal: Proposal,
   snapshot: PortfolioSnapshot,
+  priceOverride?: number,
 ): ComputedTrade | null {
   if (
     (proposal.action !== "buy" && proposal.action !== "sell") ||
@@ -80,8 +101,13 @@ export function computeTrade(
 
   const ticker = proposal.ticker.trim().toUpperCase();
   const position = snapshot.positions.find((item) => item.ticker === ticker);
-  const priceCents = position?.priceCents ?? null;
-  if (priceCents === null || priceCents <= 0) return null;
+  const priceCents = priceOverride ?? position?.priceCents ?? null;
+  if (
+    priceCents === null ||
+    !Number.isSafeInteger(priceCents) ||
+    priceCents <= 0
+  )
+    return null;
 
   const notionalCents = dollarsToCents(proposal.suggestedNotional);
   return {
@@ -95,7 +121,12 @@ export function computeTrade(
 
 export function evaluatePolicy(input: PolicyInput): PolicyResult {
   const { proposal, snapshot, mandate, now, freshnessMinutes } = input;
-  const trade = computeTrade(proposal, snapshot);
+  const quotedPrice =
+    input.quotedPrice &&
+    input.quotedPrice.ticker === proposal.ticker?.trim().toUpperCase()
+      ? input.quotedPrice.priceCents
+      : undefined;
+  const trade = computeTrade(proposal, snapshot, quotedPrice);
   const isTrade = proposal.action === "buy" || proposal.action === "sell";
   const ticker = proposal.ticker?.trim().toUpperCase() ?? null;
   const position = ticker
@@ -109,6 +140,16 @@ export function evaluatePolicy(input: PolicyInput): PolicyResult {
     Number.isFinite(fetchedAt.getTime()) &&
     ageMs >= 0 &&
     ageMs <= freshnessMinutes * 60_000;
+  const quoteTime =
+    quotedPrice !== undefined && input.quotedPrice?.asOf
+      ? new Date(input.quotedPrice.asOf)
+      : null;
+  const quoteAge = quoteTime ? now.getTime() - quoteTime.getTime() : 0;
+  const quoteFresh =
+    !quoteTime ||
+    (Number.isFinite(quoteTime.getTime()) &&
+      quoteAge >= 0 &&
+      quoteAge <= freshnessMinutes * 60_000);
   const dataComplete = summary !== null && (!isTrade || trade !== null);
   const enabledRules = mandate.enabledRules ?? {
     exposure: true,
@@ -184,49 +225,69 @@ export function evaluatePolicy(input: PolicyInput): PolicyResult {
       enabledRules.order,
       actionPermitted,
       "Action is permitted.",
-      "Action is not permitted by the mandate.",
+      "Action is not permitted by your rules.",
     ),
     optionalCheck(
       "ticker_not_excluded",
       enabledRules.restricted,
       tickerAllowed,
-      "Ticker is not excluded.",
-      "Ticker is excluded or missing.",
+      "This stock is not on your restricted list.",
+      "This stock is restricted or no ticker was supplied.",
     ),
     check(
       "instrument_known",
       instrumentKnown,
       instrumentKnown
-        ? "Instrument is known."
-        : "Instrument could not be resolved.",
+        ? "The investment can be identified."
+        : "Bounds could not identify this investment.",
     ),
     optionalCheck(
       "order_size",
       enabledRules.order,
       orderSize,
-      "Order is within the notional limit.",
-      "Order exceeds the notional limit or could not be computed.",
+      trade
+        ? `This $${(trade.notionalCents / 100).toFixed(2)} trade is within your $${(mandate.maxOrderNotionalCents / 100).toFixed(2)} limit.`
+        : "The trade value could not be calculated.",
+      trade
+        ? `This $${(trade.notionalCents / 100).toFixed(2)} trade exceeds your $${(mandate.maxOrderNotionalCents / 100).toFixed(2)} limit.`
+        : "The trade value could not be calculated.",
     ),
-    optionalCheck(
-      "sufficient_cash",
-      enabledRules.order,
-      sufficientCash,
-      "Available cash is sufficient.",
-      "Available cash is insufficient.",
-    ),
-    optionalCheck(
-      "sufficient_shares",
-      enabledRules.order,
-      sufficientShares,
-      "Held quantity is sufficient.",
-      "Held quantity is insufficient.",
-    ),
+    proposal.action === "sell"
+      ? check(
+          "sufficient_cash",
+          true,
+          "Not applicable because this trade sells shares.",
+          "not_run",
+        )
+      : optionalCheck(
+          "sufficient_cash",
+          enabledRules.order,
+          sufficientCash,
+          "Available cash is sufficient.",
+          "Available cash is insufficient.",
+        ),
+    proposal.action === "buy"
+      ? check(
+          "sufficient_shares",
+          true,
+          "Not applicable because this trade buys shares.",
+          "not_run",
+        )
+      : optionalCheck(
+          "sufficient_shares",
+          enabledRules.order,
+          sufficientShares,
+          "You hold enough shares for this sale.",
+          "You do not hold enough shares for this sale.",
+        ),
     optionalCheck(
       "position_cap",
       enabledRules.exposure,
       positionCap,
-      "Post-trade position is within the cap.",
-      "Post-trade position exceeds the cap or could not be computed.",
+      `${ticker} would be ${((postAllocation ?? 0) / 100).toFixed(1)}% of your portfolio, within your ${mandate.maxPositionPct}% limit.`,
+      postAllocation === null
+        ? "The position size could not be calculated."
+        : `${ticker} would be ${(postAllocation / 100).toFixed(1)}% of your portfolio, above your ${mandate.maxPositionPct}% limit.`,
     ),
     optionalCheck(
       "cash_reserve",
@@ -237,8 +298,12 @@ export function evaluatePolicy(input: PolicyInput): PolicyResult {
     ),
     check(
       "data_freshness",
-      fresh,
-      fresh ? "Snapshot is fresh." : "Snapshot is stale or invalid.",
+      fresh && quoteFresh,
+      !fresh
+        ? "Your portfolio update is too old. Refresh it and try again."
+        : !quoteFresh
+          ? "The reported market price is too old for this check. Enter an updated price to check the trade."
+          : "The portfolio and supplied price data are recent enough for this check.",
     ),
     check(
       "data_complete",

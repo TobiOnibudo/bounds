@@ -82,11 +82,21 @@ export function simulateTrade(
   snapshot: PortfolioSnapshot,
   trade: ComputedTrade,
 ): Simulation | null {
-  const before = summarizePortfolio(snapshot);
+  const pricedSnapshot = {
+    ...snapshot,
+    positions: snapshot.positions.map((position) =>
+      position.ticker === trade.ticker
+        ? { ...position, priceCents: trade.priceCents }
+        : position,
+    ),
+  };
+  const before = summarizePortfolio(pricedSnapshot);
   if (!before || snapshot.cashCents === null) return null;
 
   const direction = trade.action === "buy" ? 1 : -1;
-  const positions = snapshot.positions.map((position) => ({ ...position }));
+  const positions = pricedSnapshot.positions.map((position) => ({
+    ...position,
+  }));
   const existing = positions.find(
     (position) => position.ticker === trade.ticker,
   );
