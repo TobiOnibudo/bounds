@@ -1078,6 +1078,22 @@
   border-top: 1px solid var(--line);
   padding-top: 1rem;
 }
+
+.research-portfolio-intro {
+  border-left: 3px solid var(--brand);
+  padding-left: 1rem;
+}
+
+.research-portfolio-points {
+  margin-block: 1rem;
+  border-radius: var(--radius-control);
+  background: #eff8f3;
+  padding: 0.75rem 1rem;
+}
+
+.research-portfolio-points h4 {
+  margin-top: 0;
+}
 .research-inline-sources {
   display: flex;
   flex-wrap: wrap;

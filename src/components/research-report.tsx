@@ -45,6 +45,9 @@ export function ResearchReport({
   explanation: string;
 }) {
   const findings = mergeAdjacentFindings(research.findings);
+  const portfolioFits = new Map(
+    research.portfolioFit?.map((fit) => [fit.ticker, fit]) ?? [],
+  );
   const sources = uniqueSources([
     ...(research.answer?.sources ?? []),
     ...(research.answer?.companies.flatMap((company) => company.sources) ?? []),
@@ -72,10 +75,25 @@ export function ResearchReport({
         })}{" "}
         UTC
       </p>
+      {research.portfolioRanking ? (
+        <section className="research-portfolio-intro">
+          <h2>Suggestions for your portfolio</h2>
+          <p>{research.portfolioRanking.summary}</p>
+          <p>
+            These ideas consider what you already own. Cash and trade-size
+            limits do not block suggestions; those checks happen when you choose
+            a trade and amount.
+          </p>
+        </section>
+      ) : null}
       {research.answer ? (
         <>
           <section>
-            <h2>Research answer</h2>
+            <h2>
+              {research.portfolioRanking
+                ? "Business research summary"
+                : "Research answer"}
+            </h2>
             <p className="research-preserve-paragraphs">
               {research.answer.summary}
             </p>
@@ -83,20 +101,41 @@ export function ResearchReport({
           </section>
           {research.answer.companies.length ? (
             <section>
-              <h2>Companies to investigate</h2>
+              <h2>
+                {research.portfolioRanking
+                  ? "Your ranked ideas"
+                  : "Companies to investigate"}
+              </h2>
               <div className="research-company-list">
-                {research.answer.companies.map((company) => (
-                  <section className="research-company" key={company.ticker}>
-                    <h3>
-                      {company.name} <span>{company.ticker}</span>
-                    </h3>
-                    <h4>Why investigate</h4>
-                    <p>{company.reason}</p>
-                    <h4>Risks to consider</h4>
-                    <p>{company.risk}</p>
-                    <SourceLinks sources={company.sources} />
-                  </section>
-                ))}
+                {research.answer.companies.map((company) => {
+                  const fit = portfolioFits.get(company.ticker);
+                  return (
+                    <section className="research-company" key={company.ticker}>
+                      <h3>
+                        {fit?.rank ? `${fit.rank}. ` : ""}
+                        {company.name} <span>{company.ticker}</span>
+                      </h3>
+                      <h4>Why investigate</h4>
+                      <p>{company.reason}</p>
+                      {research.portfolioRanking && fit?.notes?.length ? (
+                        <div className="research-portfolio-points">
+                          <h4>Fit with what you own</h4>
+                          <ul>
+                            {fit.notes.map((note) => (
+                              <li key={note}>{note}</li>
+                            ))}
+                          </ul>
+                          {fit.sectorSource ? (
+                            <SourceLinks sources={[fit.sectorSource]} />
+                          ) : null}
+                        </div>
+                      ) : null}
+                      <h4>Risks to consider</h4>
+                      <p>{company.risk}</p>
+                      <SourceLinks sources={company.sources} />
+                    </section>
+                  );
+                })}
               </div>
             </section>
           ) : null}

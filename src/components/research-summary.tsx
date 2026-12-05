@@ -51,36 +51,66 @@ export function ResearchSummary({
       </div>
       <footer className="research-panel-footer">
         <DetailDialog
-          title="Portfolio fit and saved assessment"
-          label="View portfolio fit separately"
+          title={
+            research.portfolioRanking
+              ? "How your ideas are ranked"
+              : "Portfolio fit and saved assessment"
+          }
+          label={
+            research.portfolioRanking
+              ? "How ranking and trade checks work"
+              : "View portfolio fit separately"
+          }
           scrollable
         >
           <div className="research-report">
             <section>
-              <h3>Portfolio fit</h3>
-              <p>
-                Research identifies companies to investigate. These portfolio
-                checks do not approve an investment or place a trade.
-              </p>
-              {research.portfolioFit?.length ? (
-                research.portfolioFit.map((fit) => (
-                  <section key={fit.ticker}>
-                    <h4>{fit.ticker}</h4>
-                    <p>
-                      {fit.maxTradeValueUsd === null
-                        ? "A trade value could not be estimated."
-                        : `Estimated trade value limit: ${money.format(fit.maxTradeValueUsd)}.`}
-                    </p>
-                    <ul>
-                      {fit.reasons.map((reason, index) => (
-                        <li key={index}>{reason}</li>
-                      ))}
-                    </ul>
-                    {fit.priceNotice ? <p>{fit.priceNotice}</p> : null}
-                  </section>
-                ))
+              {research.portfolioRanking ? (
+                <>
+                  <h3>What affects your ranking</h3>
+                  <p>{research.portfolioRanking.method}</p>
+                  <ul>
+                    {research.portfolioRanking.notes.map((note) => (
+                      <li key={note}>{note}</li>
+                    ))}
+                  </ul>
+                  <p className="research-meta">
+                    Based on your connected portfolio from{" "}
+                    {new Date(
+                      research.portfolioRanking.snapshotAt,
+                    ).toLocaleString("en-CA", { timeZone: "UTC" })}{" "}
+                    UTC.
+                  </p>
+                </>
               ) : (
-                <p>No company-specific portfolio fit was recorded.</p>
+                <>
+                  <h3>Portfolio fit</h3>
+                  <p>
+                    Research identifies companies to investigate. These
+                    portfolio checks do not approve an investment or place a
+                    trade.
+                  </p>
+                  {research.portfolioFit?.length ? (
+                    research.portfolioFit.map((fit) => (
+                      <section key={fit.ticker}>
+                        <h4>{fit.ticker}</h4>
+                        <p>
+                          {fit.maxTradeValueUsd === null
+                            ? "A trade value could not be estimated."
+                            : `Estimated trade value limit: ${money.format(fit.maxTradeValueUsd)}.`}
+                        </p>
+                        <ul>
+                          {fit.reasons.map((reason, index) => (
+                            <li key={index}>{reason}</li>
+                          ))}
+                        </ul>
+                        {fit.priceNotice ? <p>{fit.priceNotice}</p> : null}
+                      </section>
+                    ))
+                  ) : (
+                    <p>No company-specific portfolio fit was recorded.</p>
+                  )}
+                </>
               )}
             </section>
             {research.kind !== "stock_discovery" ? (
