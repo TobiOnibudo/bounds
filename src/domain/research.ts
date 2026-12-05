@@ -24,7 +24,7 @@ export const MarketResearchSchema = z.object({
         currency: z.literal("USD"),
       }),
     )
-    .max(5),
+    .max(8),
   // Optional so previously saved research remains readable.
   candidates: z
     .array(
@@ -34,7 +34,7 @@ export const MarketResearchSchema = z.object({
         source: ResearchSourceSchema,
       }),
     )
-    .max(4)
+    .max(8)
     .optional(),
   missingInfo: z.array(z.string().max(300)).max(5),
   answer: z
