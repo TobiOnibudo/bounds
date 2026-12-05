@@ -7,7 +7,7 @@ import { POLICY_CHECK_LABELS, type PolicyCheck } from "@/domain/policy";
 import type { Simulation } from "@/domain/portfolio";
 import { PagedText } from "@/components/workspace-controls";
 import { DetailDialog } from "@/components/detail-dialog";
-import { ResearchReport } from "@/components/research-report";
+import { ResearchSummary } from "@/components/research-summary";
 
 const money = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -82,6 +82,21 @@ export function DecisionSummary({
       ? "Portfolio impact could not be calculated with the available trade data."
       : "No trade was proposed, so no portfolio change was simulated.";
 
+  if (proposal.research)
+    return (
+      <ResearchSummary
+        research={proposal.research}
+        explanation={researchText}
+        checkText={checkText}
+        impactText={impactText}
+        tradeDescription={
+          isTrade
+            ? `${proposal.action === "buy" ? "Buy" : "Sell"} ${proposal.ticker}${proposal.suggestedNotional !== null ? ` | ${money.format(proposal.suggestedNotional)}` : ""}`
+            : undefined
+        }
+      />
+    );
+
   return (
     <div className="decision-workspace">
       <section
@@ -113,28 +128,12 @@ export function DecisionSummary({
                     : (failed[0]?.detail ?? proposal.rationale),
                 )}
           </p>
-          {proposal.research ? (
-            <DetailDialog
-              title="Research and reasoning"
-              label="Read research, sources and reasoning"
-            >
-              <ResearchReport
-                research={proposal.research}
-                explanation={researchText}
-              />
-            </DetailDialog>
-          ) : (
-            <DetailDialog
-              title="Reasoning and evidence"
-              label="Read reasoning, evidence and cautions"
-            >
-              <PagedText
-                text={researchText}
-                pageSize={220}
-                widePageSize={1100}
-              />
-            </DetailDialog>
-          )}
+          <DetailDialog
+            title="Reasoning and evidence"
+            label="Read reasoning, evidence and cautions"
+          >
+            <PagedText text={researchText} pageSize={220} widePageSize={1100} />
+          </DetailDialog>
         </section>
         <section className="analysis-card analysis-checks">
           <h2>Rule checks</h2>

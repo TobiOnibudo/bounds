@@ -8,11 +8,15 @@ export function DetailDialog({
   label,
   children,
   className = "",
+  dialogClassName = "",
+  scrollable = false,
 }: {
   title: string;
   label: string;
   children: ReactNode;
   className?: string;
+  dialogClassName?: string;
+  scrollable?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const headingId = useId();
@@ -32,7 +36,7 @@ export function DetailDialog({
         }}
         ref={dialog}
         aria-labelledby={headingId}
-        className="detail-dialog"
+        className={`detail-dialog ${dialogClassName} ${scrollable ? "detail-dialog--scrollable" : ""}`}
         onClick={(event) => {
           if (event.target === event.currentTarget) {
             const bounds = event.currentTarget.getBoundingClientRect();
@@ -56,7 +60,18 @@ export function DetailDialog({
             <X aria-hidden="true" size={20} />
           </button>
         </div>
-        {children}
+        {scrollable ? (
+          <div
+            className="detail-dialog-scroll"
+            role="region"
+            aria-label={`${title} content`}
+            tabIndex={0}
+          >
+            {children}
+          </div>
+        ) : (
+          children
+        )}
       </dialog>
     </>
   );

@@ -2,6 +2,34 @@ import { describe, expect, it } from "vitest";
 import { decisionPresentation } from "@/domain/decision-presentation";
 
 describe("decision presentation", () => {
+  it("presents a stock discovery answer independently of no-trade portfolio checks", () => {
+    const result = decisionPresentation(
+      {
+        action: "none",
+        evidenceFor: [],
+        missingInfo: [],
+        rationale: "SPY and BTC dominate the account.",
+        research: {
+          kind: "stock_discovery",
+          answer: {
+            summary:
+              "Investigate semiconductor suppliers and compare their customer concentration.",
+            sources: [],
+            companies: [],
+            limitations: [],
+          },
+        },
+      },
+      "blocked",
+    );
+    expect(result).toMatchObject({
+      tone: "research",
+      label: "Research ready",
+      detail:
+        "Investigate semiconductor suppliers and compare their customer concentration.",
+    });
+    expect(result.detail).not.toContain("SPY");
+  });
   it("shows the actual missing input before the rationale for a no-trade result", () => {
     const result = decisionPresentation(
       {

@@ -1,12 +1,22 @@
 import type { Proposal } from "@/domain/decision";
+import type { MarketResearch } from "@/domain/research";
 
 export function decisionPresentation(
   proposal: Pick<Proposal, "action" | "evidenceFor" | "missingInfo"> & {
     rationale?: string;
     researchEstimate?: { priceAsOf: string; notice: string };
+    research?: Pick<MarketResearch, "kind" | "answer">;
   },
   outcome: "allowed" | "blocked" | "escalate",
 ) {
+  if (proposal.research?.answer)
+    return {
+      tone: "research" as const,
+      label: "Research ready",
+      detail: proposal.research.answer.summary,
+      action:
+        "Read the company research and risks. Check portfolio fit separately before choosing a trade.",
+    };
   const isTrade = proposal.action === "buy" || proposal.action === "sell";
   if (!isTrade) {
     const needsInfo =
