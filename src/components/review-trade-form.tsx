@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BookOpen,
   CheckCircle2,
   LoaderCircle,
   ShieldX,
@@ -14,7 +15,7 @@ import type { Proposal } from "@/domain/decision";
 import { decisionPresentation } from "@/domain/decision-presentation";
 import { PagedText } from "@/components/workspace-controls";
 import { FieldSelect } from "@/components/field-select";
-import { RESEARCH_SECTORS } from "@/lib/research-sectors";
+import { STOCK_RESEARCH_SECTORS } from "@/lib/research-sectors";
 
 type ReviewResult = {
   decisionId: string;
@@ -23,7 +24,7 @@ type ReviewResult = {
   checks: Array<{ id: string; passed: boolean; detail: string }>;
 };
 
-function AnalysisLinkContent() {
+function AnalysisLinkContent({ discovery }: { discovery: boolean }) {
   const { pending } = useLinkStatus();
   return (
     <span className="inline-flex items-center gap-2" aria-live="polite">
@@ -33,7 +34,13 @@ function AnalysisLinkContent() {
           className="size-4 animate-spin motion-reduce:animate-none"
         />
       ) : null}
-      {pending ? "Opening analysis..." : "View full analysis"}
+      {pending
+        ? discovery
+          ? "Opening research..."
+          : "Opening analysis..."
+        : discovery
+          ? "Read research"
+          : "View full analysis"}
     </span>
   );
 }
@@ -44,6 +51,10 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
   const [result, setResult] = useState<ReviewResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const isTradeReview = reviewType === "trade";
+  const isDiscovery = result?.proposal.research?.kind === "stock_discovery";
+  const researchQuestion = isDiscovery
+    ? result?.proposal.research?.question.trim()
+    : undefined;
   const presentation = result
     ? decisionPresentation(result.proposal, result.outcome)
     : null;
@@ -159,21 +170,22 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
           </div>
         ) : (
           <div className="research-inputs mt-4 grid gap-3">
+            <input name="researchGoal" type="hidden" value="discover" />
             <FieldSelect
-              label="What should Bounds investigate?"
+              label="Sector to explore"
               name="researchSector"
-              defaultValue="portfolio"
-              options={RESEARCH_SECTORS}
+              defaultValue="market"
+              options={STOCK_RESEARCH_SECTORS}
               disabled={submitting}
             />
             <label className="field-label">
-              Your question (optional)
+              Your stock research question (optional)
               <textarea
                 className="field-input"
                 name="researchQuestion"
                 rows={2}
                 maxLength={400}
-                placeholder="For example: What risks should I watch in energy?"
+                placeholder="Which technology stocks are worth investigating, and why?"
               />
             </label>
           </div>
@@ -197,7 +209,7 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
         ) : isTradeReview ? (
           "Check trade"
         ) : (
-          "Research and suggest an idea"
+          "Research stocks"
         )}
       </button>
       {!isTradeReview ? (
@@ -205,7 +217,8 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
           aria-live="polite"
           className="research-hint mt-3 text-sm leading-5 text-slate-500"
         >
-          Recent research, source links, and an idea checked against your rules.
+          Company comparisons and sources, with portfolio fit checked
+          separately.
         </p>
       ) : null}
       {error ? (
@@ -227,15 +240,26 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
             <CheckCircle2 aria-hidden="true" size={34} />
           ) : presentation.tone === "blocked" ? (
             <ShieldX aria-hidden="true" size={34} />
+          ) : presentation.tone === "research" ? (
+            <BookOpen aria-hidden="true" size={34} />
           ) : (
             <TriangleAlert aria-hidden="true" size={34} />
           )}
           <p className="instant-result-label">{presentation.label}</p>
-          <h3 className="capitalize">
-            {result.proposal.action === "buy" ||
-            result.proposal.action === "sell"
-              ? `${result.proposal.action} ${result.proposal.ticker}`
-              : "Review the reasons before deciding"}
+          <h3
+            className={isDiscovery ? undefined : "capitalize"}
+            title={researchQuestion}
+          >
+            {isDiscovery
+              ? researchQuestion
+                ? researchQuestion.length > 100
+                  ? `${researchQuestion.slice(0, 100).trimEnd()}…`
+                  : researchQuestion
+                : "Stock research"
+              : result.proposal.action === "buy" ||
+                  result.proposal.action === "sell"
+                ? `${result.proposal.action} ${result.proposal.ticker}`
+                : "Review the reasons before deciding"}
           </h3>
           <PagedText
             pageSize={140}
@@ -258,7 +282,7 @@ export function ReviewTradeForm({ paused }: { paused: boolean }) {
             className="button-secondary mt-5"
             href={`/decisions/${result.decisionId}`}
           >
-            <AnalysisLinkContent />
+            <AnalysisLinkContent discovery={isDiscovery} />
           </Link>
         </div>
       ) : null}
