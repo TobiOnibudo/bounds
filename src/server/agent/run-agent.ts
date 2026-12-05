@@ -24,6 +24,10 @@ import type { ResearchSector } from "@/lib/research-sectors";
 import { dollarsToCents } from "@/domain/money";
 import { suggestionConstraints } from "@/domain/suggestion-constraints";
 import { assessResearchPrice } from "@/domain/research-prices";
+import {
+  stockResearchProposal,
+  stockResearchFit,
+} from "@/domain/stock-discovery";
 
 export type AgentRunError =
   | "agent_paused"
@@ -41,12 +45,13 @@ export async function runAgent(
     targetPrice?: number;
     researchSector?: ResearchSector;
     researchQuestion?: string;
+    researchGoal?: "discover" | "portfolio_review";
   } = {},
 ): Promise<
   Result<
     {
       decisionId: string;
-      outcome: "allowed" | "blocked";
+      outcome: "allowed" | "blocked" | "escalate";
       proposal: Proposal;
       checks: ReturnType<typeof evaluatePolicy>["checks"];
     },
@@ -102,25 +107,43 @@ export async function runAgent(
           alternativesConsidered: ["Do nothing"],
         }
       : null;
-  const research = directProposal
+  const discovery =
+    !directProposal && request.researchGoal !== "portfolio_review";
+  const marketResearch = directProposal
     ? undefined
     : await researchMarket({
         sector: request.researchSector ?? "portfolio",
         question: request.researchQuestion ?? "",
-        tickers: holdings.map((item) => item.ticker),
+        tickers: discovery ? [] : holdings.map((item) => item.ticker),
+        goal: discovery ? "discover" : "portfolio_review",
       });
-  const constraints = research
-    ? suggestionConstraints({
-        sectorSelected: (request.researchSector ?? "portfolio") !== "portfolio",
-        research,
-        snapshot: portfolio.value.snapshot,
-        mandate: mandate.config,
-        now: new Date(),
-        freshnessMinutes: getServerEnv().DATA_FRESHNESS_MAX_MINUTES,
-      })
-    : undefined;
+  const research =
+    marketResearch && discovery
+      ? {
+          ...marketResearch,
+          portfolioFit: stockResearchFit({
+            research: marketResearch,
+            snapshot: portfolio.value.snapshot,
+            mandate: mandate.config,
+            now: new Date(),
+            freshnessMinutes: getServerEnv().DATA_FRESHNESS_MAX_MINUTES,
+          }),
+        }
+      : marketResearch;
+  const constraints =
+    research && !discovery
+      ? suggestionConstraints({
+          sectorSelected:
+            (request.researchSector ?? "portfolio") !== "portfolio",
+          research,
+          snapshot: portfolio.value.snapshot,
+          mandate: mandate.config,
+          now: new Date(),
+          freshnessMinutes: getServerEnv().DATA_FRESHNESS_MAX_MINUTES,
+        })
+      : undefined;
   const modelResult =
-    directProposal || !research || !constraints
+    directProposal || discovery || !research || !constraints
       ? null
       : await proposeTrade({
           holdings,
@@ -135,9 +158,11 @@ export async function runAgent(
         });
   const baseProposal =
     directProposal ??
-    (modelResult?.ok
-      ? modelResult.value.proposal
-      : blockedProposal(modelResult?.error ?? "model_unavailable"));
+    (discovery && research
+      ? stockResearchProposal(research)
+      : modelResult?.ok
+        ? modelResult.value.proposal
+        : blockedProposal(modelResult?.error ?? "model_unavailable"));
   const researchPrice = research?.prices.find(
     (price) => price.ticker === baseProposal.ticker?.trim().toUpperCase(),
   );
@@ -171,8 +196,11 @@ export async function runAgent(
           }
         : researchPrice,
   });
-  const outcome =
-    directProposal || modelResult?.ok ? policy.outcome : "blocked";
+  const outcome = discovery
+    ? "escalate"
+    : directProposal || modelResult?.ok
+      ? policy.outcome
+      : "blocked";
   const failedChecks = policy.checks.filter((check) => !check.passed);
   if (research) {
     console.info("Research idea completed", {
@@ -182,7 +210,10 @@ export async function runAgent(
       proposedAction: proposal.action,
       outcome,
       failedChecks: failedChecks.map((check) => check.id),
-      eligibleIdeas: constraints?.candidates.length ?? 0,
+      eligibleIdeas: discovery
+        ? (research.portfolioFit?.filter((fit) => fit.maxTradeValueUsd !== null)
+            .length ?? 0)
+        : (constraints?.candidates.length ?? 0),
       researchEstimate: Boolean(proposal.researchEstimate),
       constraintReasonCount: constraints?.reasons.length ?? 0,
     });
@@ -214,9 +245,11 @@ export async function runAgent(
     : null;
   const model = directProposal
     ? "deterministic-direct-check"
-    : modelResult?.ok
-      ? modelResult.value.model
-      : `${getServerEnv().OPENAI_MODEL} (${modelResult?.error ?? "model_unavailable"})`;
+    : discovery
+      ? "stock-research"
+      : modelResult?.ok
+        ? modelResult.value.model
+        : `${getServerEnv().OPENAI_MODEL} (${modelResult?.error ?? "model_unavailable"})`;
 
   try {
     const decisionId = await db.transaction(async (transaction) => {

@@ -46,7 +46,7 @@ describe("cited research", () => {
       },
     ]);
     expect(result.map((item) => item.text).join(" ")).toBe(text.trim());
-    expect(result.every((item) => item.text.length <= 220)).toBe(true);
+    expect(result.every((item) => item.text.length <= 800)).toBe(true);
   });
   it("rejects malformed and non-USD research prices", () => {
     expect(

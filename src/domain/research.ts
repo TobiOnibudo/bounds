@@ -5,6 +5,7 @@ export const ResearchSourceSchema = z.object({
   url: z.url().refine((url) => new URL(url).protocol === "https:"),
 });
 export const MarketResearchSchema = z.object({
+  kind: z.enum(["stock_discovery", "portfolio_review"]).optional(),
   sector: z.string().max(60),
   question: z.string().max(400),
   checkedAt: z.iso.datetime(),
@@ -36,6 +37,35 @@ export const MarketResearchSchema = z.object({
     .max(4)
     .optional(),
   missingInfo: z.array(z.string().max(300)).max(5),
+  answer: z
+    .object({
+      summary: z.string().max(1000),
+      sources: z.array(ResearchSourceSchema).max(5),
+      companies: z
+        .array(
+          z.object({
+            ticker: z.string().max(10),
+            name: z.string().max(200),
+            reason: z.string().max(600),
+            risk: z.string().max(500),
+            sources: z.array(ResearchSourceSchema).min(1).max(5),
+          }),
+        )
+        .max(4),
+      limitations: z.array(z.string().max(300)).max(5),
+    })
+    .optional(),
+  portfolioFit: z
+    .array(
+      z.object({
+        ticker: z.string().max(10),
+        maxTradeValueUsd: z.number().nonnegative().nullable(),
+        reasons: z.array(z.string().max(300)).max(5),
+        priceNotice: z.string().max(300).optional(),
+      }),
+    )
+    .max(4)
+    .optional(),
 });
 export type MarketResearch = z.infer<typeof MarketResearchSchema>;
 export type ResearchSource = z.infer<typeof ResearchSourceSchema>;
@@ -63,7 +93,7 @@ export function citedFindings(
       .replace(/\*\*|^#+\s*/gm, "")
       .trim();
     if (source.success && /[a-z0-9]/i.test(claim)) {
-      const chunks = claim.match(/[\s\S]{1,220}(?:\s|$)|\S{1,220}/g) ?? [claim];
+      const chunks = claim.match(/[\s\S]{1,800}(?:\s|$)|\S{1,800}/g) ?? [claim];
       for (const chunk of chunks)
         findings.push({ text: chunk.trim(), source: source.data });
     }

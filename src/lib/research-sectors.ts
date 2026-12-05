@@ -1,5 +1,6 @@
 export const RESEARCH_SECTORS = [
   { value: "portfolio", label: "My portfolio", symbol: "SPY" },
+  { value: "market", label: "All sectors", symbol: "SPY" },
   { value: "technology", label: "Technology", symbol: "XLK" },
   { value: "healthcare", label: "Healthcare", symbol: "XLV" },
   { value: "financials", label: "Financial services", symbol: "XLF" },
@@ -13,3 +14,6 @@ export const RESEARCH_SECTORS = [
   { value: "real-estate", label: "Real estate", symbol: "XLRE" },
 ] as const;
 export type ResearchSector = (typeof RESEARCH_SECTORS)[number]["value"];
+export const STOCK_RESEARCH_SECTORS = RESEARCH_SECTORS.filter(
+  (sector) => sector.value !== "portfolio",
+);

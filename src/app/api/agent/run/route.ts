@@ -9,10 +9,14 @@ import { RESEARCH_SECTORS } from "@/lib/research-sectors";
 const RunSchema = z
   .object({
     reviewType: z.enum(["portfolio", "trade"]).optional(),
+    researchGoal: z
+      .enum(["discover", "portfolio_review"])
+      .optional()
+      .default("discover"),
     researchSector: z
       .enum(RESEARCH_SECTORS.map((item) => item.value))
       .optional()
-      .default("portfolio"),
+      .default("market"),
     researchQuestion: z.string().trim().max(400).optional().default(""),
     action: z.enum(["buy", "sell"]).optional(),
     ticker: z
@@ -89,6 +93,7 @@ export async function POST(request: Request) {
   const result = await runAgent(session.auth.userId, {
     researchSector: input.data.researchSector,
     researchQuestion: input.data.researchQuestion,
+    researchGoal: input.data.researchGoal,
     ticker: input.data.ticker || undefined,
     action: input.data.action,
     quantity:
