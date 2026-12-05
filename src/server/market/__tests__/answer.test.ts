@@ -53,7 +53,10 @@ describe("independent stock research answers", () => {
       sources: [source],
     });
     const request = mock.parse.mock.calls[0]?.[0];
-    expect(JSON.parse(request.input[1].content)).toEqual(input);
+    expect(JSON.parse(request.input[1].content)).toEqual({
+      ...input,
+      findings: input.findings.map((finding, index) => ({ index, ...finding })),
+    });
     expect(request.store).toBe(false);
     expect(request.input[1].content).not.toMatch(
       /SPY|BTC|cashCents|holdings|portfolioReview/,
@@ -81,5 +84,32 @@ describe("independent stock research answers", () => {
       await answerStockQuestion({ ...input, findings: [] }),
     ).toBeUndefined();
     expect(mock.parse).not.toHaveBeenCalled();
+  });
+  it("rejects a company cited only to an early discovery mention or a price quote", async () => {
+    mock.parse.mockResolvedValue({
+      status: "completed",
+      output_parsed: {
+        ...answer,
+        sourceIndexes: [0],
+        companies: [{ ...answer.companies[0], sourceIndexes: [1] }],
+      },
+    });
+    const result = await answerStockQuestion({
+      ...input,
+      comparisonFindingCount: 1,
+      findings: [
+        ...input.findings,
+        { text: "MSFT last reported price: $100.", source },
+      ],
+    });
+    expect(result?.companies).toEqual([]);
+  });
+  it("rejects a citation from a different company's closer investigation", async () => {
+    const result = await answerStockQuestion({
+      ...input,
+      comparisonFindingCount: 1,
+      findings: [{ text: "ORCL reports higher costs.", source }],
+    });
+    expect(result?.companies).toEqual([]);
   });
 });
