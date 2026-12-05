@@ -51,7 +51,7 @@ export const MarketResearchSchema = z.object({
             sources: z.array(ResearchSourceSchema).min(1).max(5),
           }),
         )
-        .max(4),
+        .max(8),
       limitations: z.array(z.string().max(300)).max(5),
     })
     .optional(),
@@ -62,9 +62,28 @@ export const MarketResearchSchema = z.object({
         maxTradeValueUsd: z.number().nonnegative().nullable(),
         reasons: z.array(z.string().max(300)).max(5),
         priceNotice: z.string().max(300).optional(),
+        rank: z.number().int().positive().max(8).optional(),
+        researchRank: z.number().int().positive().max(8).optional(),
+        status: z
+          .enum(["research_only", "restricted", "needs_data"])
+          .optional(),
+        alreadyOwned: z.boolean().optional(),
+        positionPct: z.number().min(0).max(100).nullable().optional(),
+        sector: z.string().max(60).optional(),
+        sectorExposurePct: z.number().min(0).max(100).optional(),
+        notes: z.array(z.string().max(500)).max(8).optional(),
+        sectorSource: ResearchSourceSchema.optional(),
       }),
     )
-    .max(4)
+    .max(8)
+    .optional(),
+  portfolioRanking: z
+    .object({
+      summary: z.string().max(700),
+      method: z.string().max(700),
+      notes: z.array(z.string().max(500)).max(5),
+      snapshotAt: z.iso.datetime(),
+    })
     .optional(),
 });
 export type MarketResearch = z.infer<typeof MarketResearchSchema>;

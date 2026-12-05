@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  stockResearchFit,
-  stockResearchProposal,
-} from "@/domain/stock-discovery";
+import { stockResearchProposal } from "@/domain/stock-discovery";
 import type { MarketResearch } from "@/domain/research";
 const source = { title: "Company filing", url: "https://example.com/filing" };
 const now = new Date("2026-12-05T20:00:00Z");
@@ -38,32 +35,9 @@ const research: MarketResearch = {
     limitations: [],
   },
 };
-describe("stock research remains separate from portfolio fit", () => {
-  it("preserves the researched answer when account rules prevent a new purchase", () => {
-    const fit = stockResearchFit({
-      research,
-      snapshot: {
-        fetchedAt: now.toISOString(),
-        sourceSyncedAt: null,
-        cashCents: 0,
-        positions: [
-          { ticker: "SPY", quantity: "100", priceCents: 10000 },
-          { ticker: "BTC", quantity: "2", priceCents: 5000000 },
-        ],
-      },
-      mandate: {
-        maxOrderNotionalCents: 100000,
-        maxPositionPct: 25,
-        minCashReservePct: 10,
-        excludedTickers: [],
-        allowedActions: ["buy", "sell"],
-      },
-      now,
-      freshnessMinutes: 15,
-    });
-    expect(fit[0]?.maxTradeValueUsd).toBeNull();
-    expect(fit[0]?.reasons.join(" ")).toContain("cash");
-    const proposal = stockResearchProposal({ ...research, portfolioFit: fit });
+describe("stock research does not propose a sized trade", () => {
+  it("preserves the research answer without applying an amount check", () => {
+    const proposal = stockResearchProposal(research);
     expect(proposal.rationale).toBe(research.answer?.summary);
     expect(proposal.rationale).not.toMatch(/SPY|BTC|allocation/);
     expect(proposal.research?.answer?.companies[0]?.ticker).toBe("MSFT");

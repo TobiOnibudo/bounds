@@ -24,10 +24,8 @@ import type { ResearchSector } from "@/lib/research-sectors";
 import { dollarsToCents } from "@/domain/money";
 import { suggestionConstraints } from "@/domain/suggestion-constraints";
 import { assessResearchPrice } from "@/domain/research-prices";
-import {
-  stockResearchProposal,
-  stockResearchFit,
-} from "@/domain/stock-discovery";
+import { stockResearchProposal } from "@/domain/stock-discovery";
+import { personalizeStockResearch } from "@/server/market/portfolio-context";
 
 export type AgentRunError =
   | "agent_paused"
@@ -119,16 +117,13 @@ export async function runAgent(
       });
   const research =
     marketResearch && discovery
-      ? {
-          ...marketResearch,
-          portfolioFit: stockResearchFit({
-            research: marketResearch,
-            snapshot: portfolio.value.snapshot,
-            mandate: mandate.config,
-            now: new Date(),
-            freshnessMinutes: getServerEnv().DATA_FRESHNESS_MAX_MINUTES,
-          }),
-        }
+      ? await personalizeStockResearch({
+          research: marketResearch,
+          snapshot: portfolio.value.snapshot,
+          mandate: mandate.config,
+          now: new Date(),
+          freshnessMinutes: getServerEnv().DATA_FRESHNESS_MAX_MINUTES,
+        })
       : marketResearch;
   const constraints =
     research && !discovery
